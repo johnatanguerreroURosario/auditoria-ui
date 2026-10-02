@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { AuditResult, AuditSeverity, AuditStatus } from "../../models/audit-result.js";
 import type { AuditContext, AuditRule } from "../../models/rule.js";
+import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class AxeAuditRule implements AuditRule {
   readonly id = "accessibility.axe";
@@ -13,9 +14,16 @@ export class AxeAuditRule implements AuditRule {
     const { page, target, viewport } = context;
 
     try {
-      const axeResults = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-        .analyze();
+      const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
+      let builder = new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]);
+
+      if (exclusionSel) {
+        // axe-core exclude accepts a string selector; it will ignore the element and all its children
+        builder = builder.exclude(exclusionSel);
+      }
+
+      const axeResults = await builder.analyze();
 
       // 1. Mapear violaciones (prioridad alta)
       for (const violation of axeResults.violations) {
@@ -63,6 +71,8 @@ export class AxeAuditRule implements AuditRule {
       }
 
       // 2. Mapear incompletos (como warning de revisión manual)
+      // DESACTIVADO POR PETICIÓN DEL USUARIO: No mostrar resultados de revisión manual.
+      /*
       for (const incomplete of axeResults.incomplete) {
         for (const node of incomplete.nodes) {
           results.push({
@@ -86,6 +96,7 @@ export class AxeAuditRule implements AuditRule {
           });
         }
       }
+      */
 
       // Si no hubo violaciones
       if (results.length === 0) {
