@@ -1,0 +1,12 @@
+project:
+  name: "Auditoría Portal Web"
+
+# Lista configurable de páginas a evaluar
+# Permite tanto strings directos como objetos con metadatos (url, name, type)
+urls:
+  - url: "https://example.com/"
+    name: "Home"
+    type: "landing"
+  - url: "https://example.com/about"
+    name: "Acerca de"
+    type: "informational"

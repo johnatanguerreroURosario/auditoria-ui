@@ -1,0 +1,59 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# exclusions.yaml — Selectores a omitir durante la auditoría
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# Aquí puedes listar clases CSS, IDs o selectores de elementos que el motor
+# de auditoría debe IGNORAR al evaluar las reglas.
+#
+# Casos de uso típicos:
+#   • Cabeceras y pies de página propios del CMS que no son responsabilidad
+#     del equipo de desarrollo.
+#   • Widgets de terceros embebidos (chat, mapas, redes sociales).
+#   • Elementos que intencionalmente usan tipografía, colores o tamaños
+#     diferentes a la guía de estilo principal.
+#
+# Formatos válidos de selector:
+#   • Clase CSS  → .header__top
+#   • ID         → #cookie-banner
+#   • Elemento   → iframe
+#   • Combinado  → .footer__bottom > p
+#
+# Nota: los selectores se aplican como filtros de exclusión DENTRO de cada
+# regla que los soporte. Las reglas pueden usar `context.exclusions`
+# para ignorar elementos coincidentes antes de reportar hallazgos.
+# ─────────────────────────────────────────────────────────────────────────────
+
+exclusions:
+
+  # Selectores excluidos de TODAS las reglas
+  global:
+    - ".header__top"
+    - ".header__sticky"
+    - ".footer__top"
+    - ".footer__center"
+    - ".footer__bottom"
+    # - "#cookie-banner"
+    # - ".chat-widget"
+    # - "iframe"
+
+  # Selectores excluidos solo de la regla de tipografía
+  typography:
+    # - ".legal-disclaimer"
+    # - ".micro-text"
+
+  # Selectores excluidos solo de la regla de colores / identidad visual
+  visualIdentity:
+    # - ".partner-logo"
+    # - ".external-banner"
+
+  # Selectores excluidos solo de la regla de imágenes
+  images:
+    # - ".hero-bg"       # imagen decorativa de fondo intencional
+
+  # Selectores excluidos solo de las reglas de accesibilidad
+  accessibility:
+    # - ".decorative-icon"
+
+  # Selectores excluidos solo de las reglas de interacción
+  interaction:
+    # - ".skip-link"     # enlace de salto: no requiere texto visible

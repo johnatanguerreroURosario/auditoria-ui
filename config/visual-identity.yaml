@@ -1,0 +1,33 @@
+# Lineamientos de Identidad Visual Corporativa
+
+visualIdentity:
+  colors:
+    primary:
+      - "#00205B"
+      - "#C8102E"
+    secondary:
+      - "#F2F4F7"
+      - "#E5E7EB"
+    text:
+      - "#1A1A1A"
+      - "#333333"
+      - "#000000"
+      - "#FFFFFF"
+
+  fonts:
+    allowed:
+      - "Roboto"
+      - "Arial"
+      - "Montserrat"
+      - "system-ui"
+      - "-apple-system"
+      - "sans-serif"
+
+  borderRadius:
+    allowed:
+      - 0
+      - 4
+      - 8
+      - 12
+      - 16
+      - 9999

@@ -1,0 +1,48 @@
+{
+  "name": "auditoria-ui",
+  "version": "1.0.0",
+  "description": "Suite de testing automatizado para auditoría de accesibilidad, UI/UX, responsive y calidad técnica",
+  "main": "dist/cli.js",
+  "scripts": {
+    "build": "tsc",
+    "audit": "tsx src/cli.ts",
+    "api": "tsx src/api-server.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src/ --ext .ts",
+    "format": "prettier --write \"src/**/*.{ts,js,json,yaml}\""
+  },
+  "keywords": [
+    "audit",
+    "playwright",
+    "axe-core",
+    "wcag",
+    "accessibility",
+    "ui",
+    "ux",
+    "responsive",
+    "exceljs"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@axe-core/playwright": "^4.10.1",
+    "commander": "^13.1.0",
+    "cors": "^2.8.6",
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "js-yaml": "^4.1.0",
+    "playwright": "^1.50.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.13.4",
+    "eslint": "^8.57.1",
+    "prettier": "^3.5.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.6"
+  }
+}

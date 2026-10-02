@@ -1,0 +1,52 @@
+# Habilitación y configuración modular de reglas de auditoría
+
+rules:
+  accessibility:
+    axe: true
+    altText: true
+    headings: true
+    keyboard: true
+
+  typography:
+    fontFamily: true
+    fontSize: true
+
+  responsive:
+    horizontalOverflow: true
+
+  images:
+    maxSize: true
+    format: true
+
+  interaction:
+    menus: true
+    links: true
+    buttons: true
+
+  visualIdentity:
+    colors: true
+    fonts: true
+
+# Configuración específica de parámetros por regla
+
+typography:
+  minimumFontSize:
+    body: 16
+    button: 14
+    navigation: 14
+    heading: 18
+
+images:
+  maxSize:
+    default: 300 # en KB
+    hero: 500    # en KB
+  allowedFormats:
+    - webp
+    - avif
+    - jpeg
+    - jpg
+    - png
+    - svg
+
+headings:
+  allowMultipleH1: false
