@@ -138,7 +138,6 @@ app.post("/api/audit", async (req: Request, res: Response) => {
         "accesskeys",
         "bypass",
         "region",
-        "focus-visible",
         "button-name",
         "link-name",
       ],
