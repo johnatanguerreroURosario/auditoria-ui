@@ -123,17 +123,27 @@ export class AxeAuditRule implements AuditRule {
       }
       */
 
-      // Si no hubo violaciones
-      if (results.length === 0) {
+      // 3. Mapear reglas que pasaron (para dar visibilidad de las pruebas exitosas)
+      for (const pass of axeResults.passes) {
+        const wcagTags = pass.tags.filter((t) => t.startsWith("wcag")).join(", ");
+        
         results.push({
-          ruleId: this.id,
+          ruleId: `axe.${pass.id}`,
           category: "accessibility",
-          name: this.name,
+          name: `Axe: ${pass.help}`,
           status: "passed",
           severity: "info",
-          message: `La página cumple con todas las reglas automáticas evaluadas por axe-core (${axeResults.passes.length} pruebas superadas).`,
+          message: `${pass.description} (Validado en ${pass.nodes.length} elemento(s)).`,
           url: target.url,
           viewport: viewport.name,
+          expected: "Cumplimiento de pauta WCAG",
+          actual: "Pauta cumplida correctamente",
+          wcag: wcagTags || undefined,
+          metadata: {
+            axeId: pass.id,
+            helpUrl: pass.helpUrl,
+            tags: pass.tags,
+          },
           timestamp: new Date().toISOString(),
         });
       }
