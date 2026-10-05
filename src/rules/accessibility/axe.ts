@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import axeCore from "axe-core";
 import type { AuditResult, AuditSeverity, AuditStatus } from "../../models/audit-result.js";
 import type { AuditContext, AuditRule } from "../../models/rule.js";
 import { buildExclusionSelector } from "../../core/exclusion-helper.js";
@@ -19,7 +20,15 @@ export class AxeAuditRule implements AuditRule {
       
       const configuredRules = config.rules?.accessibility?.axeRules;
       if (configuredRules && configuredRules.length > 0) {
-        builder = builder.withRules(configuredRules);
+        // Asegurarnos de que las reglas solicitadas son válidas en la versión actual de axe-core
+        const validRulesSet = new Set(axeCore.getRules().map(r => r.ruleId));
+        const safeRules = configuredRules.filter(r => validRulesSet.has(r));
+        
+        if (safeRules.length > 0) {
+          builder = builder.withRules(safeRules);
+        } else {
+          builder = builder.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]);
+        }
       } else {
         // Fallback si no mandan lista, aunque la UI debería mandar siempre las predeterminadas
         builder = builder.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]);
