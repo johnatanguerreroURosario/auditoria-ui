@@ -43,9 +43,6 @@ images:
   allowedFormats:
     - webp
     - avif
-    - jpeg
-    - jpg
-    - png
     - svg
 
 headings:

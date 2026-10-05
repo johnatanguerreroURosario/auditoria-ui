@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  MinusCircle,
   ExternalLink,
   Code2,
   Lightbulb,
@@ -31,9 +30,10 @@ import { STATUS_LABELS, SEVERITY_LABELS } from "../types";
 interface ResultsPanelProps {
   results: AuditResult[];
   sessionStatus: AuditSessionStatus | null;
-  onNewAudit: () => void;
-  onDownloadHtml: () => void;
-  onDownloadExcel: () => void;
+  /** Si se omiten (modo reporte estático), no se muestran los botones de acción */
+  onNewAudit?: () => void;
+  onDownloadHtml?: () => void;
+  onDownloadExcel?: () => void;
 }
 
 const STATUS_ORDER: AuditStatus[] = ["failed", "error", "warning", "passed", "not-applicable"];
@@ -43,7 +43,7 @@ const STATUS_ICON = {
   failed: XCircle,
   warning: AlertTriangle,
   error: AlertCircle,
-  "not-applicable": MinusCircle,
+  "not-applicable": CheckCircle2,
 } as const;
 
 function renderWithLinks(text: string) {
@@ -89,7 +89,7 @@ function StatCard({
 // ── Category progress bar ───────────────────────────────────────────────────
 function CategoryBar({ cat, results }: { cat: string; results: AuditResult[] }) {
   const catR = results.filter((r) => r.category === cat);
-  const passed = catR.filter((r) => r.status === "passed").length;
+  const passed = catR.filter((r) => r.status === "passed" || r.status === "not-applicable").length;
   const pct = catR.length > 0 ? Math.round((passed / catR.length) * 100) : 100;
   const barColor = pct >= 90 ? "#16a34a" : pct >= 70 ? "#f59e0b" : "#dc2626";
 
@@ -125,6 +125,7 @@ function ResultCard({ result }: { result: AuditResult }) {
     result.actual ||
     result.wcag ||
     result.recommendation ||
+    result.screenshotPath?.startsWith("data:") ||
     (result.metadata && Object.keys(result.metadata).length > 0);
 
   return (
@@ -337,6 +338,23 @@ function ResultCard({ result }: { result: AuditResult }) {
             </div>
           )}
 
+          {/* Evidencia fotográfica (solo disponible cuando viene embebida, p.ej. en el reporte descargado) */}
+          {result.screenshotPath?.startsWith("data:") && (
+            <div>
+              <div className="text-xs font-medium text-neutral-500 mb-1 flex items-center gap-1">
+                <ImageIcon className="w-3.5 h-3.5" />
+                Evidencia
+              </div>
+              <a href={result.screenshotPath} target="_blank" rel="noopener noreferrer">
+                <img
+                  src={result.screenshotPath}
+                  alt={`Captura de evidencia: ${result.name}`}
+                  className="max-h-64 rounded-lg border border-neutral-200 shadow-sm"
+                />
+              </a>
+            </div>
+          )}
+
         </div>
       )}
       
@@ -390,7 +408,7 @@ export function ResultsPanel({
   const stats = useMemo(
     () => ({
       total: results.length,
-      passed: results.filter((r) => r.status === "passed").length,
+      passed: results.filter((r) => r.status === "passed" || r.status === "not-applicable").length,
       failed: results.filter((r) => r.status === "failed").length,
       warnings: results.filter((r) => r.status === "warning").length,
       errors: results.filter((r) => r.status === "error").length,
@@ -461,7 +479,7 @@ export function ResultsPanel({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {!isError && (
+          {!isError && onDownloadHtml && onDownloadExcel && (
             <>
               <button
                 onClick={onDownloadHtml}
@@ -481,14 +499,16 @@ export function ResultsPanel({
               </button>
             </>
           )}
-          <button
-            onClick={onNewAudit}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-accent-600 text-white hover:bg-accent-700 transition-all shadow-sm"
-            id="new-audit-btn"
-          >
-            <RotateCcw className="w-4 h-4" />
-            Nueva auditoría
-          </button>
+          {onNewAudit && (
+            <button
+              onClick={onNewAudit}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-accent-600 text-white hover:bg-accent-700 transition-all shadow-sm"
+              id="new-audit-btn"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Nueva auditoría
+            </button>
+          )}
         </div>
       </div>
 

@@ -85,7 +85,7 @@ describe("Integration: Audit Flow E2E", () => {
     expect(summary.results.length).toBeGreaterThan(5);
 
     // Verificar que detectó la imagen sin alt
-    const altFail = summary.results.find((r) => r.ruleId === "accessibility.alt-text" && r.status === "failed");
+    const altFail = summary.results.find((r) => r.ruleId === "axe.image-alt" && r.status === "failed");
     expect(altFail).toBeDefined();
 
     // Verificar generación de reportes en disco

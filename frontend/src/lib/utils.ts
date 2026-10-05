@@ -12,7 +12,7 @@ export function statusColor(status: AuditStatus): string {
     failed: "#dc2626",
     warning: "#d97706",
     error: "#be123c",
-    "not-applicable": "#6b7280",
+    "not-applicable": "#10b981",
   };
   return map[status] ?? "#6b7280";
 }
@@ -23,7 +23,7 @@ export function statusBg(status: AuditStatus): string {
     failed: "#fee2e2",
     warning: "#fef3c7",
     error: "#ffe4e6",
-    "not-applicable": "#f3f4f6",
+    "not-applicable": "#ecfdf5",
   };
   return map[status] ?? "#f3f4f6";
 }

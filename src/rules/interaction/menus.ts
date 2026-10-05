@@ -4,9 +4,9 @@ import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class MenuInteractionRule implements AuditRule {
   readonly id = "interaction.menus";
-  readonly name = "Funcionamiento e Interacción de Menús de Navegación";
+  readonly name = "Interacción Dinámica de Menús (aria-expanded)";
   readonly category = "interaction";
-  readonly description = "Verifica la estructura accesible de navegación y la interacción de despliegue/cierre en menús";
+  readonly description = "Verifica que el botón del menú despliegue correctamente y actualice dinámicamente su estado aria-expanded";
 
   async run(context: AuditContext): Promise<AuditResult[]> {
     const results: AuditResult[] = [];
@@ -16,25 +16,53 @@ export class MenuInteractionRule implements AuditRule {
     const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
 
     const navInfo = await page.evaluate((exSel) => {
-      const rawNavElements = Array.from(document.querySelectorAll("nav, [role='navigation']"));
-      const navElements = exSel ? rawNavElements.filter(el => !el.closest(exSel)) : rawNavElements;
-      const navCount = navElements.length;
-      const navLinksCount = navElements.reduce((acc, nav) => acc + nav.querySelectorAll("a").length, 0);
-
-      // Buscar toggles de menú por roles ARIA y semántica
-      const rawMenuButtons = Array.from(
+      // 1. Buscar únicamente elementos interactivos (button o role='button')
+      const rawCandidates = Array.from(
         document.querySelectorAll(
-          "button[aria-expanded], [role='button'][aria-expanded], button[aria-haspopup], [aria-label*='men' i], [aria-label*='nav' i]"
+          "button, [role='button'], input[type='button']"
         )
       );
-      const menuButtons = exSel ? rawMenuButtons.filter(el => !el.closest(exSel)) : rawMenuButtons;
 
-      const candidate = menuButtons[0];
+      // Excluir elementos dentro de contenedores omitidos
+      const candidates = exSel ? rawCandidates.filter(el => !el.closest(exSel)) : rawCandidates;
+
+      // 2. Filtrar únicamente candidatos que sean disparadores de menú y que sean VISIBLES en el viewport actual
+      const menuToggles = candidates.filter((el) => {
+        // Ignorar si no es visible en pantalla en este viewport
+        const style = window.getComputedStyle(el);
+        if (
+          style.display === "none" ||
+          style.visibility === "hidden" ||
+          style.opacity === "0" ||
+          (el instanceof HTMLElement && el.offsetParent === null && style.position !== "fixed")
+        ) {
+          return false;
+        }
+
+        // Señales fuertes de ser un toggle de menú:
+        const hasExpanded = el.hasAttribute("aria-expanded");
+        const hasPopup = el.getAttribute("aria-haspopup") === "true" || el.getAttribute("aria-haspopup") === "menu";
+        const label = (el.getAttribute("aria-label") || "").toLowerCase();
+        const idClass = `${el.id} ${el.className}`.toLowerCase();
+        const isBurgerOrToggle =
+          /burger|hamb|menu-toggle|navbar-toggler|nav-toggle|toggle-menu/.test(idClass) ||
+          /(abrir|desplegar|mostrar|cerrar|toggle)\s+men/i.test(label) ||
+          label === "menú" ||
+          label === "menu";
+
+        return hasExpanded || hasPopup || isBurgerOrToggle;
+      });
+
+      const candidate = menuToggles[0];
       let toggleData = null;
       if (candidate) {
         let sel = candidate.tagName.toLowerCase();
-        if (candidate.id) sel = `#${candidate.id}`;
-        else if (candidate.getAttribute("aria-label")) {
+        if (candidate.id) {
+          sel = `#${candidate.id}`;
+        } else if (candidate.className && typeof candidate.className === "string") {
+          const firstClass = candidate.className.trim().split(/\s+/)[0];
+          if (firstClass) sel += `.${firstClass}`;
+        } else if (candidate.getAttribute("aria-label")) {
           sel += `[aria-label="${candidate.getAttribute("aria-label")}"]`;
         }
 
@@ -48,32 +76,11 @@ export class MenuInteractionRule implements AuditRule {
       }
 
       return {
-        navCount,
-        navLinksCount,
         toggleData,
       };
     }, exclusionSel);
 
-    // 2. Si no hay elementos <nav> o role="navigation"
-    if (navInfo.navCount === 0) {
-      results.push({
-        ruleId: `${this.id}.missing-nav-landmark`,
-        category: this.category,
-        name: "Ausencia de punto de referencia de navegación (<nav> o role='navigation')",
-        status: "warning",
-        severity: "medium",
-        message: "No se encontró ningún elemento con etiqueta semántica <nav> ni role='navigation'.",
-        url: target.url,
-        viewport: viewport.name,
-        expected: "<nav> o role='navigation'",
-        actual: "Sin landmark de navegación",
-        wcag: "WCAG 2.2 - 1.3.1 Info and Relationships / 2.4.1 Bypass Blocks",
-        recommendation: "Encapsular la navegación principal dentro de una etiqueta <nav> accesible.",
-        timestamp: new Date().toISOString(),
-      });
-    }
-
-    // 3. Probar interacción de toggle si existe botón de menú
+    // Probar interacción de toggle si existe botón de menú
     if (navInfo.toggleData) {
       const { selector, hasExpanded, initialExpanded } = navInfo.toggleData;
 
@@ -130,19 +137,17 @@ export class MenuInteractionRule implements AuditRule {
       }
     } else {
       // En desktop o páginas sin dropdown toggle
-      if (navInfo.navLinksCount > 0) {
-        results.push({
-          ruleId: this.id,
-          category: this.category,
-          name: this.name,
-          status: "passed",
-          severity: "info",
-          message: `Estructura de navegación estática correcta (${navInfo.navLinksCount} enlaces dentro de elementos de navegación).`,
-          url: target.url,
-          viewport: viewport.name,
-          timestamp: new Date().toISOString(),
-        });
-      }
+      results.push({
+        ruleId: this.id,
+        category: this.category,
+        name: this.name,
+        status: "not-applicable",
+        severity: "info",
+        message: `No se detectaron botones de despliegue de menú interactivos.`,
+        url: target.url,
+        viewport: viewport.name,
+        timestamp: new Date().toISOString(),
+      });
     }
 
     return results;

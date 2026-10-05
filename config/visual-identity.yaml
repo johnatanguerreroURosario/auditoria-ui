@@ -3,8 +3,7 @@
 visualIdentity:
   colors:
     primary:
-      - "#00205B"
-      - "#C8102E"
+      - "#DA0921
     secondary:
       - "#F2F4F7"
       - "#E5E7EB"
@@ -19,10 +18,10 @@ visualIdentity:
       - "Carlito"
       - "Montserrat"
       - "Nunito"
+      - "Roboto"
       - "system-ui"
       - "-apple-system"
       - "sans-serif"
-
   borderRadius:
     allowed:
       - 0

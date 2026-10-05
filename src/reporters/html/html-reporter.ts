@@ -3,6 +3,13 @@ import * as path from "node:path";
 import type { AuditResult } from "../../models/audit-result.js";
 import type { AppConfig } from "../../models/config.js";
 
+/** Marcador presente en frontend/report.html donde se inyectan los datos del reporte */
+const DATA_PLACEHOLDER = "<!--AUDIT_REPORT_DATA-->";
+
+export interface HtmlReportMeta {
+  durationMs?: number;
+}
+
 export class HtmlReporter {
   private outputDir: string;
 
@@ -13,12 +20,83 @@ export class HtmlReporter {
     }
   }
 
-  async generate(results: AuditResult[], config: AppConfig): Promise<string> {
+  /**
+   * Genera el reporte HTML. Usa la plantilla React compilada (frontend/dist-report/report.html),
+   * de modo que el archivo descargado se ve igual al panel de resultados de la UI.
+   * Si la plantilla no existe (no se ha ejecutado `npm run build:report`), usa la plantilla legacy.
+   */
+  async generate(results: AuditResult[], config: AppConfig, meta: HtmlReportMeta = {}): Promise<string> {
+    const templatePath = HtmlReporter.resolveTemplatePath();
+    if (!templatePath) {
+      console.warn(
+        "[HtmlReporter] Plantilla React no encontrada (frontend/dist-report/report.html). " +
+          "Ejecuta `npm run build:report`. Se usará la plantilla legacy."
+      );
+      return this.generateLegacy(results, config);
+    }
+
+    const template = fs.readFileSync(templatePath, "utf-8");
+    const data = {
+      projectName: config.project.name,
+      generatedAt: new Date().toISOString(),
+      durationMs: meta.durationMs,
+      results: results.map((r) => this.embedScreenshot(r)),
+    };
+
+    // Escapar "<" evita que un "</script>" dentro de los datos (htmlSnippet) cierre el bloque
+    const json = JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+    const dataScript = `<script>window.__AUDIT_REPORT__ = ${json};</script>`;
+    const title = `<title>Reporte de Auditoría - ${this.escapeHtml(config.project.name)}</title>`;
+
+    // Se usan funciones como reemplazo para que los "$" de los datos no se interpreten como patrones
+    let html = template.includes(DATA_PLACEHOLDER)
+      ? template.replace(DATA_PLACEHOLDER, () => dataScript)
+      : template.replace("</head>", () => `${dataScript}</head>`);
+    html = html.replace(/<title>[\s\S]*?<\/title>/, () => title);
+
+    const filePath = path.join(this.outputDir, "audit-report.html");
+    fs.writeFileSync(filePath, html, "utf-8");
+    return filePath;
+  }
+
+  /** Ubicación de la plantilla compilada. Se puede sobrescribir con AUDIT_REPORT_TEMPLATE. */
+  static resolveTemplatePath(): string | undefined {
+    const candidates = [
+      process.env.AUDIT_REPORT_TEMPLATE,
+      path.resolve(process.cwd(), "frontend", "dist-report", "report.html"),
+    ].filter((p): p is string => Boolean(p));
+    return candidates.find((p) => fs.existsSync(p));
+  }
+
+  /** Convierte la ruta de la captura en un data URI para que el reporte funcione sin archivos externos. */
+  private embedScreenshot(result: AuditResult): AuditResult {
+    const shot = result.screenshotPath;
+    if (!shot || shot.startsWith("data:")) return result;
+
+    const candidates = [
+      path.isAbsolute(shot) ? shot : undefined,
+      path.resolve(process.cwd(), "reports", shot),
+      path.resolve(this.outputDir, shot),
+    ].filter((p): p is string => Boolean(p));
+
+    const file = candidates.find((p) => fs.existsSync(p));
+    if (!file) return result;
+
+    try {
+      const base64 = fs.readFileSync(file).toString("base64");
+      return { ...result, screenshotPath: `data:image/png;base64,${base64}` };
+    } catch {
+      return result;
+    }
+  }
+
+  /** Plantilla anterior (tema oscuro), usada solo como respaldo si no existe la plantilla React. */
+  private async generateLegacy(results: AuditResult[], config: AppConfig): Promise<string> {
     const filePath = path.join(this.outputDir, "audit-report.html");
 
     // Calcular estadísticas globales
     const totalTests = results.length;
-    const passed = results.filter((r) => r.status === "passed").length;
+    const passed = results.filter((r) => r.status === "passed" || r.status === "not-applicable").length;
     const failed = results.filter((r) => r.status === "failed").length;
     const warnings = results.filter((r) => r.status === "warning").length;
     const errors = results.filter((r) => r.status === "error").length;
@@ -33,7 +111,7 @@ export class HtmlReporter {
     const categories = Array.from(new Set(results.map((r) => r.category)));
     const categoryStats = categories.map((cat) => {
       const catResults = results.filter((r) => r.category === cat);
-      const catPassed = catResults.filter((r) => r.status === "passed").length;
+      const catPassed = catResults.filter((r) => r.status === "passed" || r.status === "not-applicable").length;
       const catFailed = catResults.filter((r) => r.status === "failed").length;
       const catWarnings = catResults.filter((r) => r.status === "warning").length;
       const catTotal = catResults.length;
@@ -188,6 +266,7 @@ export class HtmlReporter {
     .result-card.status-failed { border-left-color: var(--color-fail); }
     .result-card.status-warning { border-left-color: var(--color-warn); }
     .result-card.status-error { border-left-color: var(--color-error); }
+    .result-card.status-not-applicable { border-left-color: #10b981; }
 
     .card-top {
       display: flex;
@@ -214,7 +293,7 @@ export class HtmlReporter {
     .badge-failed { background: #7f1d1d; color: #fca5a5; }
     .badge-warning { background: #78350f; color: #fde68a; }
     .badge-error { background: #450a0a; color: #f87171; }
-    .badge-not-applicable { background: #1e293b; color: #94a3b8; }
+    .badge-not-applicable { background: #064e3b; color: #a7f3d0; }
 
     .badge-sev-critical { background: #991b1b; color: #fee2e2; }
     .badge-sev-high { background: #b91c1c; color: #fee2e2; }

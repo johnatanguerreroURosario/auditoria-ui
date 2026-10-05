@@ -29,6 +29,7 @@ exclusions:
   global:
     - ".header__top"
     - ".header__sticky"
+    - ".header__mobile"
     - ".footer__top"
     - ".footer__center"
     - ".footer__bottom"

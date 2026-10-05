@@ -91,7 +91,8 @@ export class AuditRunner {
 
     // Generar reportes finales
     console.log(`\n📊 Generando reportes consolidados...`);
-    const htmlReportPath = await this.htmlReporter.generate(allResults, this.config);
+    const auditDurationMs = Date.now() - startTime;
+    const htmlReportPath = await this.htmlReporter.generate(allResults, this.config, { durationMs: auditDurationMs });
     const excelReportPath = await this.excelReporter.generate(allResults, this.config);
     const durationMs = Date.now() - startTime;
 

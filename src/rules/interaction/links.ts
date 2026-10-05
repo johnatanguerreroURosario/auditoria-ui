@@ -4,9 +4,9 @@ import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class LinkIntegrityRule implements AuditRule {
   readonly id = "interaction.links";
-  readonly name = "Integridad y Accesibilidad de Enlaces";
+  readonly name = "Integridad de Enlaces (Ausencia de placeholders)";
   readonly category = "interaction";
-  readonly description = "Verifica que los enlaces posean texto accesible representativo, destinos válidos y ausencia de href='#'";
+  readonly description = "Verifica que los enlaces posean destinos válidos y no utilicen href='#' simulando botones";
 
   async run(context: AuditContext): Promise<AuditResult[]> {
     const results: AuditResult[] = [];
@@ -60,35 +60,10 @@ export class LinkIntegrityRule implements AuditRule {
       return results;
     }
 
-    let emptyNameCount = 0;
     let placeholderHrefCount = 0;
 
     for (const link of linksData) {
-      // 1. Enlace visible sin nombre accesible
-      if (link.isVisible && !link.accessibleName) {
-        emptyNameCount++;
-        if (emptyNameCount <= 5) {
-          results.push({
-            ruleId: `${this.id}.missing-accessible-name`,
-            category: this.category,
-            name: "Enlace sin texto o nombre accesible",
-            status: "failed",
-            severity: "high",
-            message: "El enlace no contiene texto perceptible, aria-label ni una imagen con texto alternativo.",
-            url: target.url,
-            viewport: viewport.name,
-            selector: link.selector,
-            htmlSnippet: link.html,
-            expected: "Texto descriptivo o aria-label que identifique el destino",
-            actual: "Nombre accesible vacío",
-            wcag: "WCAG 2.2 - 2.4.4 Link Purpose (In Context) / 4.1.2 Name, Role, Value",
-            recommendation: "Agregar texto visible descriptivo al enlace o un atributo aria-label indicando el destino.",
-            timestamp: new Date().toISOString(),
-          });
-        }
-      }
-
-      // 2. Enlace con href="#" o javascript:void(0)
+      // 1. Enlace con href="#" o javascript:void(0)
       if (link.href === "#" || link.href === "javascript:void(0)" || link.href === "javascript:;") {
         placeholderHrefCount++;
         if (placeholderHrefCount <= 5) {
@@ -113,7 +88,7 @@ export class LinkIntegrityRule implements AuditRule {
       }
     }
 
-    if (emptyNameCount === 0 && placeholderHrefCount === 0) {
+    if (placeholderHrefCount === 0) {
       results.push({
         ruleId: this.id,
         category: this.category,

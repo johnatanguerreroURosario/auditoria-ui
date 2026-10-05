@@ -2,10 +2,8 @@
   "name": "auditoria-ui",
   "version": "1.0.0",
   "description": "Suite de testing automatizado para auditoría de accesibilidad, UI/UX, responsive y calidad técnica",
-  "main": "dist/cli.js",
   "scripts": {
     "build": "tsc",
-    "audit": "tsx src/cli.ts",
     "start": "tsx src/api-server.ts",
     "build:frontend": "npm --prefix frontend ci && npm --prefix frontend run build",
     "api": "tsx src/api-server.ts",
@@ -29,7 +27,6 @@
   "license": "MIT",
   "dependencies": {
     "@axe-core/playwright": "^4.10.1",
-    "commander": "^13.1.0",
     "cors": "^2.8.6",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
