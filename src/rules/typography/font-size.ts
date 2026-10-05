@@ -1,5 +1,6 @@
 import type { AuditResult } from "../../models/audit-result.js";
 import type { AuditContext, AuditRule } from "../../models/rule.js";
+import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class FontSizeRule implements AuditRule {
   readonly id = "typography.font-size";
@@ -22,9 +23,12 @@ export class FontSizeRule implements AuditRule {
     const minButton = minSizes.button || 14;
     const minNav = minSizes.navigation || 14;
     const minBody = minSizes.body || 16;
+    
+    const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
 
     const evaluation = (await page.evaluate(`
       (() => {
+        const exSel = ${exclusionSel ? `"${exclusionSel}"` : "null"};
         const thresholds = {
           heading: ${minHeading},
           button: ${minButton},
@@ -42,7 +46,8 @@ export class FontSizeRule implements AuditRule {
         };
 
         // 1. Validar headings
-        const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+        const allHeadings = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+        const headings = exSel ? allHeadings.filter(el => !el.closest(exSel)) : allHeadings;
         for (const h of headings) {
           const text = (h.textContent || '').trim();
           if (!text) continue;
@@ -63,7 +68,8 @@ export class FontSizeRule implements AuditRule {
         }
 
         // 2. Validar botones
-        const buttons = Array.from(document.querySelectorAll("button, [role='button'], input[type='submit']"));
+        const allButtons = Array.from(document.querySelectorAll("button, [role='button'], input[type='submit']"));
+        const buttons = exSel ? allButtons.filter(el => !el.closest(exSel)) : allButtons;
         for (const btn of buttons) {
           const text = (btn.textContent || btn.value || '').trim();
           if (!text) continue;
@@ -84,7 +90,8 @@ export class FontSizeRule implements AuditRule {
         }
 
         // 3. Validar navegación
-        const navLinks = Array.from(document.querySelectorAll("nav a, [role='navigation'] a"));
+        const allNavLinks = Array.from(document.querySelectorAll("nav a, [role='navigation'] a"));
+        const navLinks = exSel ? allNavLinks.filter(el => !el.closest(exSel)) : allNavLinks;
         for (const a of navLinks) {
           const text = (a.textContent || '').trim();
           if (!text) continue;
@@ -105,7 +112,8 @@ export class FontSizeRule implements AuditRule {
         }
 
         // 4. Validar texto general
-        const paragraphs = Array.from(document.querySelectorAll('main p, article p, section p, p')).slice(0, 30);
+        const allParagraphs = Array.from(document.querySelectorAll('main p, article p, section p, p')).slice(0, 30);
+        const paragraphs = exSel ? allParagraphs.filter(el => !el.closest(exSel)) : allParagraphs;
         for (const p of paragraphs) {
           const text = (p.textContent || '').trim();
           if (text.length < 15) continue;

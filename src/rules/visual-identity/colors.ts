@@ -1,6 +1,7 @@
 import type { AuditResult } from "../../models/audit-result.js";
 import type { AuditContext, AuditRule } from "../../models/rule.js";
 import { parseHexColor } from "../../utils/formatters.js";
+import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class VisualIdentityColorsRule implements AuditRule {
   readonly id = "visualIdentity.colors";
@@ -43,10 +44,14 @@ export class VisualIdentityColorsRule implements AuditRule {
     allowedHexes.add("#FFFFFF");
     allowedHexes.add("#000000");
 
-    const sampleColors = await page.evaluate(() => {
-      const elements = Array.from(
+    const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
+
+    const sampleColors = await page.evaluate((exSel) => {
+      const allElements = Array.from(
         document.querySelectorAll("header, nav, button, h1, h2, h3, a.btn, footer, main")
       );
+      const elements = exSel ? allElements.filter(el => !el.closest(exSel)) : allElements;
+      
       const samples: Array<{
         selector: string;
         color: string;
@@ -74,7 +79,7 @@ export class VisualIdentityColorsRule implements AuditRule {
       }
 
       return samples;
-    });
+    }, exclusionSel);
 
     let deviationsCount = 0;
     for (const sample of sampleColors) {

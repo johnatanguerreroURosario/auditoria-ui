@@ -1,5 +1,6 @@
 import type { AuditResult } from "../../models/audit-result.js";
 import type { AuditContext, AuditRule } from "../../models/rule.js";
+import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class ImageFormatRule implements AuditRule {
   readonly id = "images.format";
@@ -15,8 +16,11 @@ export class ImageFormatRule implements AuditRule {
       (f) => f.toLowerCase()
     );
 
-    const images = await page.evaluate(() => {
-      const imgs = Array.from(document.querySelectorAll("img"));
+    const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
+
+    const images = await page.evaluate((exSel) => {
+      const allImgs = Array.from(document.querySelectorAll("img"));
+      const imgs = exSel ? allImgs.filter(img => !img.closest(exSel)) : allImgs;
       return imgs.map((img) => {
         let selector = "img";
         if (img.id) selector = `#${img.id}`;
@@ -33,7 +37,7 @@ export class ImageFormatRule implements AuditRule {
           height: img.naturalHeight || img.clientHeight,
         };
       });
-    });
+    }, exclusionSel);
 
     const seenUrls = new Set<string>();
 

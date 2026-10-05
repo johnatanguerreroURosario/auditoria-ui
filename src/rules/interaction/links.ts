@@ -1,5 +1,6 @@
 import type { AuditResult } from "../../models/audit-result.js";
 import type { AuditContext, AuditRule } from "../../models/rule.js";
+import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class LinkIntegrityRule implements AuditRule {
   readonly id = "interaction.links";
@@ -11,8 +12,11 @@ export class LinkIntegrityRule implements AuditRule {
     const results: AuditResult[] = [];
     const { page, target, viewport } = context;
 
-    const linksData = await page.evaluate(() => {
-      const links = Array.from(document.querySelectorAll("a"));
+    const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
+
+    const linksData = await page.evaluate((exSel) => {
+      const allLinks = Array.from(document.querySelectorAll("a"));
+      const links = exSel ? allLinks.filter(el => !el.closest(exSel)) : allLinks;
       return links.map((a) => {
         const text = (a.textContent || "").trim();
         const ariaLabel = a.getAttribute("aria-label") || "";
@@ -39,7 +43,7 @@ export class LinkIntegrityRule implements AuditRule {
           html: a.outerHTML.substring(0, 150),
         };
       });
-    });
+    }, exclusionSel);
 
     if (linksData.length === 0) {
       results.push({

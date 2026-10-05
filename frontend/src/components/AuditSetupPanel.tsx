@@ -120,6 +120,9 @@ export function AuditSetupPanel({
       ".footer__top",
       ".footer__center",
       ".footer__bottom",
+      ".header__mobile",
+      ".asw-menu",
+      "#block-chatbottrobbit"
     ];
   });
 

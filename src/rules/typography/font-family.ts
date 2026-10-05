@@ -1,5 +1,6 @@
 import type { AuditResult } from "../../models/audit-result.js";
 import type { AuditContext, AuditRule } from "../../models/rule.js";
+import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class FontFamilyRule implements AuditRule {
   readonly id = "typography.font-family";
@@ -30,7 +31,9 @@ export class FontFamilyRule implements AuditRule {
       return results;
     }
 
-    const evaluation = await page.evaluate(() => {
+    const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
+
+    const evaluation = await page.evaluate((exSel) => {
       // Elementos mínimos requeridos: body, headings, botones, enlaces, navegación
       const targetSelectors = [
         "body",
@@ -40,7 +43,9 @@ export class FontFamilyRule implements AuditRule {
         "nav, [role='navigation']",
       ];
 
-      const elements = Array.from(document.querySelectorAll(targetSelectors.join(", ")));
+      const allElements = Array.from(document.querySelectorAll(targetSelectors.join(", ")));
+      const elements = exSel ? allElements.filter(el => !el.closest(exSel)) : allElements;
+      
       const checked: Array<{
         selector: string;
         fontFamily: string;
@@ -73,7 +78,7 @@ export class FontFamilyRule implements AuditRule {
       }
 
       return checked;
-    });
+    }, exclusionSel);
 
     const unapprovedFound = new Map<string, { selector: string; font: string; sample: string }>();
 

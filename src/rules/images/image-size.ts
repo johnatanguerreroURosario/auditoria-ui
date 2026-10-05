@@ -1,6 +1,7 @@
 import type { AuditResult } from "../../models/audit-result.js";
 import type { AuditContext, AuditRule } from "../../models/rule.js";
 import { formatBytesToKB } from "../../utils/formatters.js";
+import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class ImageSizeRule implements AuditRule {
   readonly id = "images.max-size";
@@ -14,9 +15,11 @@ export class ImageSizeRule implements AuditRule {
 
     const defaultLimitKB = config.images?.maxSize?.default || 300;
     const heroLimitKB = config.images?.maxSize?.hero || 500;
+    
+    const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
 
     // Obtener imágenes del DOM y correlacionar con PerformanceResourceTiming
-    const domImages = await page.evaluate(() => {
+    const domImages = await page.evaluate((exSel) => {
       const resources = window.performance.getEntriesByType("resource") as PerformanceResourceTiming[];
       const resourceMap: Record<string, number> = {};
       for (const res of resources) {
@@ -25,7 +28,9 @@ export class ImageSizeRule implements AuditRule {
         }
       }
 
-      const imgs = Array.from(document.querySelectorAll("img"));
+      const allImgs = Array.from(document.querySelectorAll("img"));
+      const imgs = exSel ? allImgs.filter(img => !img.closest(exSel)) : allImgs;
+      
       return imgs.map((img) => {
         let selector = "img";
         if (img.id) selector = `#${img.id}`;
@@ -46,7 +51,7 @@ export class ImageSizeRule implements AuditRule {
           perfSize: resourceMap[img.currentSrc || img.src] || 0,
         };
       });
-    });
+    }, exclusionSel);
 
     if (domImages.length === 0 && interceptedImages.size === 0) {
       results.push({

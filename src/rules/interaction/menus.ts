@@ -1,5 +1,6 @@
 import type { AuditResult } from "../../models/audit-result.js";
 import type { AuditContext, AuditRule } from "../../models/rule.js";
+import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class MenuInteractionRule implements AuditRule {
   readonly id = "interaction.menus";
@@ -12,17 +13,21 @@ export class MenuInteractionRule implements AuditRule {
     const { page, target, viewport } = context;
 
     // 1. Identificar presencia de navegación accesible
-    const navInfo = await page.evaluate(() => {
-      const navElements = Array.from(document.querySelectorAll("nav, [role='navigation']"));
+    const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
+
+    const navInfo = await page.evaluate((exSel) => {
+      const rawNavElements = Array.from(document.querySelectorAll("nav, [role='navigation']"));
+      const navElements = exSel ? rawNavElements.filter(el => !el.closest(exSel)) : rawNavElements;
       const navCount = navElements.length;
       const navLinksCount = navElements.reduce((acc, nav) => acc + nav.querySelectorAll("a").length, 0);
 
       // Buscar toggles de menú por roles ARIA y semántica
-      const menuButtons = Array.from(
+      const rawMenuButtons = Array.from(
         document.querySelectorAll(
           "button[aria-expanded], [role='button'][aria-expanded], button[aria-haspopup], [aria-label*='men' i], [aria-label*='nav' i]"
         )
       );
+      const menuButtons = exSel ? rawMenuButtons.filter(el => !el.closest(exSel)) : rawMenuButtons;
 
       const candidate = menuButtons[0];
       let toggleData = null;
@@ -47,7 +52,7 @@ export class MenuInteractionRule implements AuditRule {
         navLinksCount,
         toggleData,
       };
-    });
+    }, exclusionSel);
 
     // 2. Si no hay elementos <nav> o role="navigation"
     if (navInfo.navCount === 0) {

@@ -1,5 +1,6 @@
 import type { AuditResult } from "../../models/audit-result.js";
 import type { AuditContext, AuditRule } from "../../models/rule.js";
+import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class HorizontalOverflowRule implements AuditRule {
   readonly id = "responsive.horizontal-overflow";
@@ -11,7 +12,9 @@ export class HorizontalOverflowRule implements AuditRule {
     const results: AuditResult[] = [];
     const { page, target, viewport } = context;
 
-    const evaluation = await page.evaluate(() => {
+    const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
+
+    const evaluation = await page.evaluate((exSel) => {
       const docWidth = document.documentElement.scrollWidth;
       const windowWidth = window.innerWidth;
       const hasOverflow = docWidth > windowWidth + 2; // Margen de 2px para subpixel rendering
@@ -25,7 +28,8 @@ export class HorizontalOverflowRule implements AuditRule {
       }> = [];
 
       if (hasOverflow) {
-        const allElements = Array.from(document.querySelectorAll("body *"));
+        const rawElements = Array.from(document.querySelectorAll("body *"));
+        const allElements = exSel ? rawElements.filter(el => !el.closest(exSel)) : rawElements;
         for (const el of allElements) {
           const rect = el.getBoundingClientRect();
           // Elementos que se extienden más allá del ancho de la ventana
@@ -59,7 +63,7 @@ export class HorizontalOverflowRule implements AuditRule {
         windowWidth,
         offendingElements,
       };
-    });
+    }, exclusionSel);
 
     if (evaluation.hasOverflow) {
       const screenshotPath = await context.saveScreenshot({
