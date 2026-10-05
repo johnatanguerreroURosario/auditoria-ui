@@ -30,9 +30,14 @@ export function Header({ onNewAudit, view }: HeaderProps) {
               </div>
             </div>
             <div>
-              <span className="font-semibold text-neutral-900 text-sm leading-tight block">
-                Auditoría UI
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-neutral-900 text-sm leading-tight block">
+                  Auditoría UI
+                </span>
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-200">
+                  v0.1
+                </span>
+              </div>
               <span className="text-xs text-neutral-500 leading-tight block">
                 Suite de Testing Automatizado
               </span>
