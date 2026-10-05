@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   Plus,
   Trash2,
@@ -75,44 +75,63 @@ export function AuditSetupPanel({
   onStart,
   startError,
 }: AuditSetupPanelProps) {
-  const [projectName, setProjectName] = useState("");
-  const [urls, setUrls] = useState<UrlTarget[]>([{ url: "", name: "", type: "general" }]);
-  const [selectedViewports, setSelectedViewports] = useState<Record<string, boolean>>({
-    desktop: true,
-    tablet: false,
-    mobile: true,
+  const [projectName, setProjectName] = useState(() => localStorage.getItem("audit_projectName") || "");
+  const [urls, setUrls] = useState<UrlTarget[]>(() => {
+    const saved = localStorage.getItem("audit_urls");
+    return saved ? JSON.parse(saved) : [{ url: "", name: "", type: "general" }];
   });
-  const [selectedRules, setSelectedRules] = useState<Record<string, Record<string, boolean>>>(
-    JSON.parse(JSON.stringify(RULE_CATEGORY_MAP))
-  );
+  const [selectedViewports, setSelectedViewports] = useState<Record<string, boolean>>(() => {
+    const saved = localStorage.getItem("audit_viewports");
+    return saved ? JSON.parse(saved) : { desktop: true, tablet: false, mobile: true };
+  });
+  const [selectedRules, setSelectedRules] = useState<Record<string, Record<string, boolean>>>(() => {
+    const saved = localStorage.getItem("audit_selectedRules");
+    return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(RULE_CATEGORY_MAP));
+  });
 
   const [axeSearchQuery, setAxeSearchQuery] = useState("");
-  const [selectedAxeRules, setSelectedAxeRules] = useState<Record<string, boolean>>({
-    "image-alt": true,
-    "color-contrast": true,
-    "heading-order": true,
-    "page-has-heading-one": true,
-    "empty-heading": true,
-    "tabindex": true,
-    "accesskeys": true,
-    "bypass": true,
-    "region": true,
-    "focus-visible": true,
-    "button-name": true,
-    "link-name": true,
+  const [selectedAxeRules, setSelectedAxeRules] = useState<Record<string, boolean>>(() => {
+    const saved = localStorage.getItem("audit_axeRules");
+    return saved ? JSON.parse(saved) : {
+      "image-alt": true,
+      "color-contrast": true,
+      "heading-order": true,
+      "page-has-heading-one": true,
+      "empty-heading": true,
+      "tabindex": true,
+      "accesskeys": true,
+      "bypass": true,
+      "region": true,
+      "focus-visible": true,
+      "button-name": true,
+      "link-name": true,
+    };
   });
 
   const [submitting, setSubmitting] = useState(false);
 
   // ── Exclusiones ──────────────────────────────────────────────────────────
   /** Selectores globales ingresados en la UI (uno por línea / por chip) */
-  const [exclusionLines, setExclusionLines] = useState<string[]>([
-    ".header__top",
-    ".header__sticky",
-    ".footer__top",
-    ".footer__center",
-    ".footer__bottom",
-  ]);
+  const [exclusionLines, setExclusionLines] = useState<string[]>(() => {
+    const saved = localStorage.getItem("audit_exclusions");
+    return saved ? JSON.parse(saved) : [
+      ".header__top",
+      ".header__sticky",
+      ".footer__top",
+      ".footer__center",
+      ".footer__bottom",
+    ];
+  });
+  
+  // Persistir en localStorage cada que algo cambie
+  useEffect(() => {
+    localStorage.setItem("audit_projectName", projectName);
+    localStorage.setItem("audit_urls", JSON.stringify(urls));
+    localStorage.setItem("audit_viewports", JSON.stringify(selectedViewports));
+    localStorage.setItem("audit_selectedRules", JSON.stringify(selectedRules));
+    localStorage.setItem("audit_axeRules", JSON.stringify(selectedAxeRules));
+    localStorage.setItem("audit_exclusions", JSON.stringify(exclusionLines));
+  }, [projectName, urls, selectedViewports, selectedRules, selectedAxeRules, exclusionLines]);
   const [exclusionInput, setExclusionInput] = useState("");
   const [exclusionsOpen, setExclusionsOpen] = useState(false);
 
