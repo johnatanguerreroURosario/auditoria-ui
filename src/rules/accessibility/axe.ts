@@ -59,6 +59,14 @@ export class AxeAuditRule implements AuditRule {
             });
           }
 
+          let colorContrastData = undefined;
+          if (violation.id === "color-contrast") {
+            const check = [...node.any, ...node.all, ...node.none].find(c => c.id === "color-contrast");
+            if (check && check.data) {
+              colorContrastData = check.data;
+            }
+          }
+
           results.push({
             ruleId: `axe.${violation.id}`,
             category: "accessibility",
@@ -80,6 +88,7 @@ export class AxeAuditRule implements AuditRule {
               impact: violation.impact,
               helpUrl: violation.helpUrl,
               tags: violation.tags,
+              colorContrast: colorContrastData,
             },
             timestamp: new Date().toISOString(),
           });

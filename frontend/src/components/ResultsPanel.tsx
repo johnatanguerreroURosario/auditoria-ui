@@ -315,7 +315,7 @@ function ResultCard({ result }: { result: AuditResult }) {
 
               {/* Other metadata generic fallback */}
               {Object.entries(result.metadata).map(([key, val]) => {
-                if (key === "imageUrl" || key === "detectedHex") return null;
+                if (key === "imageUrl" || key === "detectedHex" || key === "colorContrast") return null;
                 return (
                   <div key={key}>
                     <div className="text-xs font-medium text-neutral-500 mb-1 capitalize">
@@ -336,8 +336,35 @@ function ResultCard({ result }: { result: AuditResult }) {
               <p className="text-xs text-accent-800 leading-relaxed">{renderWithLinks(result.recommendation)}</p>
             </div>
           )}
+
         </div>
       )}
+      
+      {Boolean(result.metadata?.colorContrast) && (() => {
+        const cc = result.metadata!.colorContrast as { fgColor: string, bgColor: string, contrastRatio: number, expectedContrastRatio: number };
+        return (
+          <div className="mt-4 p-4 border border-neutral-200 rounded-lg bg-neutral-50 shadow-sm flex flex-col sm:flex-row gap-4 items-center">
+            <div
+              className="w-full sm:w-64 h-24 rounded-md flex items-center justify-center font-sans font-medium text-center shadow-inner border border-neutral-200 p-2"
+              style={{
+                backgroundColor: cc.bgColor,
+                color: cc.fgColor,
+              }}
+            >
+                Lorem ipsum dolor sit amet
+              </div>
+              <div className="text-sm text-neutral-600 flex-1">
+                <p className="mb-2 text-neutral-800 text-xs"><strong>Ejemplo visual:</strong> Muestra de los colores que fallaron el ratio de contraste.</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                <div><strong>Texto:</strong> <span className="font-mono bg-white border border-neutral-200 px-1 rounded">{cc.fgColor}</span></div>
+                <div><strong>Fondo:</strong> <span className="font-mono bg-white border border-neutral-200 px-1 rounded">{cc.bgColor}</span></div>
+                <div><strong>Ratio actual:</strong> <span className="text-danger-600 font-semibold">{cc.contrastRatio}</span></div>
+                <div><strong>Esperado:</strong> <span className="text-success-600 font-semibold">{cc.expectedContrastRatio}</span></div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </article>
   );
 }

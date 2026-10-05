@@ -444,6 +444,23 @@ export class HtmlReporter {
 
             \${item.recommendation ? \`<div class="recommendation-box">💡 <strong>Recomendación:</strong> \${linkify(escapeHtml(item.recommendation))}</div>\` : ''}
 
+            \${item.metadata && item.metadata.colorContrast ? \`
+              <div style="margin-top: 16px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #f8fafc; display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+                <div style="width: 250px; height: 96px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-family: sans-serif; font-weight: 500; text-align: center; border: 1px solid #e2e8f0; box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05); background-color: \${item.metadata.colorContrast.bgColor}; color: \${item.metadata.colorContrast.fgColor};">
+                  Lorem ipsum dolor sit amet
+                </div>
+                <div style="font-size: 14px; color: #475569; flex: 1; min-width: 250px;">
+                  <p style="margin: 0 0 8px 0; font-size: 12px; color: #1e293b;"><strong>Ejemplo visual:</strong> Muestra de los colores que fallaron el ratio de contraste.</p>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; font-size: 12px;">
+                    <div><strong>Texto:</strong> <span style="font-family: monospace; background-color: #fff; border: 1px solid #e2e8f0; padding: 0 4px; border-radius: 4px;">\${item.metadata.colorContrast.fgColor}</span></div>
+                    <div><strong>Fondo:</strong> <span style="font-family: monospace; background-color: #fff; border: 1px solid #e2e8f0; padding: 0 4px; border-radius: 4px;">\${item.metadata.colorContrast.bgColor}</span></div>
+                    <div><strong>Ratio actual:</strong> <span style="color: #dc2626; font-weight: 600;">\${item.metadata.colorContrast.contrastRatio}</span></div>
+                    <div><strong>Esperado:</strong> <span style="color: #16a34a; font-weight: 600;">\${item.metadata.colorContrast.expectedContrastRatio}</span></div>
+                  </div>
+                </div>
+              </div>
+            \` : ''}
+
             \${item.screenshotPath ? \`
               <div>
                 <a href="javascript:void(0)" onclick="openModal('\${item.screenshotPath}')" class="evidence-btn">📷 Ver Evidencia Fotográfica</a>
