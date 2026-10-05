@@ -177,15 +177,15 @@ app.post("/api/audit", async (req: Request, res: Response) => {
     urls: body.urls.map((u) => ({ url: u.url, name: u.name ?? u.url, type: u.type ?? "general" })),
     viewports,
     rules: rulesConfig,
-    typography: {
+    typography: baseConfig.typography ?? {
       minimumFontSize: { body: 16, button: 14, navigation: 14, heading: 18 },
     },
-    images: {
+    images: baseConfig.images ?? {
       maxSize: { default: 300, hero: 500 },
       allowedFormats: ["webp", "avif", "jpeg", "jpg", "png", "svg"],
     },
-    headings: { allowMultipleH1: false },
-    visualIdentity: {
+    headings: baseConfig.headings ?? { allowMultipleH1: false },
+    visualIdentity: baseConfig.visualIdentity ?? {
       colors: {
         primary: ["#00205B", "#C8102E"],
         secondary: ["#F2F4F7"],
