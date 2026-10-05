@@ -11,11 +11,8 @@ import { VisualIdentityColorsRule } from "./visual-identity/colors.js";
 
 export function getAllStandardRules(): AuditRule[] {
   return [
-    // Accesibilidad (Axe-core configurado atómicamente)
-    new AxeAuditRule("accessibility.altText", "Texto Alternativo en Imágenes", "Verifica atributos alt (Axe-core)", ["image-alt"]),
-    new AxeAuditRule("accessibility.colorContrast", "Contraste de Color", "Verifica el contraste mínimo de color (Axe-core)", ["color-contrast"]),
-    new AxeAuditRule("accessibility.headings", "Jerarquía de Encabezados", "Verifica estructura y orden de encabezados H1-H6 (Axe-core)", ["heading-order", "page-has-heading-one", "empty-heading"]),
-    new AxeAuditRule("accessibility.keyboard", "Navegación por Teclado y Foco", "Verifica tabindex y foco visible (Axe-core)", ["tabindex", "accesskeys", "bypass", "region", "focus-visible", "button-name", "link-name"]),
+    // Accesibilidad (Manejada centralmente por Axe-core)
+    new AxeAuditRule(),
 
     // Tipografía
     new FontFamilyRule(),

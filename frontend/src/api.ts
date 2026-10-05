@@ -27,6 +27,10 @@ export async function fetchRules(): Promise<RuleDescriptor[]> {
   return fetchJSON<RuleDescriptor[]>(`${BASE}/rules`);
 }
 
+export async function fetchAxeRules(): Promise<RuleDescriptor[]> {
+  return fetchJSON<RuleDescriptor[]>(`${BASE}/axe-rules`);
+}
+
 // ── Fetch active exclusions from server config ──────────────────────────────
 export async function fetchExclusions(): Promise<ExclusionsConfig> {
   return fetchJSON<ExclusionsConfig>(`${BASE}/exclusions`);

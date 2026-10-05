@@ -78,11 +78,8 @@ export interface ExclusionsConfig {
 
 export interface RulesToggleConfig {
   accessibility?: {
-    altText?: boolean;
-    colorContrast?: boolean;
-    headings?: boolean;
-    keyboard?: boolean;
-    [key: string]: boolean | undefined;
+    axeRules?: string[];
+    [key: string]: boolean | string[] | undefined;
   };
   typography?: {
     fontFamily?: boolean;
@@ -108,7 +105,7 @@ export interface RulesToggleConfig {
     colors?: boolean;
     [key: string]: boolean | undefined;
   };
-  [category: string]: Record<string, boolean | undefined> | undefined;
+  [category: string]: Record<string, boolean | string[] | undefined> | undefined;
 }
 
 export interface AppConfig {

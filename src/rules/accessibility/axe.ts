@@ -4,35 +4,24 @@ import type { AuditContext, AuditRule } from "../../models/rule.js";
 import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class AxeAuditRule implements AuditRule {
-  readonly id: string;
-  readonly name: string;
+  readonly id = "accessibility.axe";
+  readonly name = "Auditoría de Accesibilidad (Axe-Core)";
   readonly category = "accessibility";
-  readonly description: string;
-  readonly axeRules: string[] | undefined;
-
-  constructor(
-    id = "accessibility.axe",
-    name = "Auditoría General de Accesibilidad (Axe-Core)",
-    description = "Ejecuta el motor axe-core según estándares WCAG",
-    axeRules?: string[]
-  ) {
-    this.id = id;
-    this.name = name;
-    this.description = description;
-    this.axeRules = axeRules;
-  }
+  readonly description = "Ejecuta las validaciones WCAG de Axe-Core seleccionadas";
 
   async run(context: AuditContext): Promise<AuditResult[]> {
     const results: AuditResult[] = [];
-    const { page, target, viewport } = context;
+    const { page, target, viewport, config } = context;
 
     try {
       const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
       let builder = new AxeBuilder({ page });
       
-      if (this.axeRules && this.axeRules.length > 0) {
-        builder = builder.withRules(this.axeRules);
+      const configuredRules = config.rules?.accessibility?.axeRules;
+      if (configuredRules && configuredRules.length > 0) {
+        builder = builder.withRules(configuredRules);
       } else {
+        // Fallback si no mandan lista, aunque la UI debería mandar siempre las predeterminadas
         builder = builder.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]);
       }
 

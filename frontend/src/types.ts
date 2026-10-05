@@ -44,7 +44,7 @@ export interface ViewportConfig {
 }
 
 export interface RulesToggleConfig {
-  accessibility?: { altText?: boolean; colorContrast?: boolean; headings?: boolean; keyboard?: boolean };
+  accessibility?: { axeRules?: string[] };
   typography?: { fontFamily?: boolean; fontSize?: boolean };
   responsive?: { horizontalOverflow?: boolean };
   images?: { maxSize?: boolean; format?: boolean };

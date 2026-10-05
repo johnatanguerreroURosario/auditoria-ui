@@ -70,6 +70,24 @@ app.get("/api/rules", (_req: Request, res: Response) => {
   );
 });
 
+// ─── GET /api/axe-rules – catalog of all axe-core rules ───────────────────
+app.get("/api/axe-rules", async (_req: Request, res: Response) => {
+  try {
+    const axe = await import("axe-core");
+    const rules = axe.default.getRules();
+    res.json(
+      rules.map((r) => ({
+        id: r.ruleId,
+        name: r.description,
+        category: "accessibility.axe",
+        description: r.help,
+      }))
+    );
+  } catch (e) {
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
 // ─── GET /api/exclusions – current exclusions config from file ────────────
 app.get("/api/exclusions", (_req: Request, res: Response) => {
   try {
@@ -109,7 +127,22 @@ app.post("/api/audit", async (req: Request, res: Response) => {
   ];
 
   const rulesConfig: RulesToggleConfig = body.rules ?? {
-    accessibility: { altText: true, colorContrast: true, headings: true, keyboard: true },
+    accessibility: {
+      axeRules: [
+        "image-alt",
+        "color-contrast",
+        "heading-order",
+        "page-has-heading-one",
+        "empty-heading",
+        "tabindex",
+        "accesskeys",
+        "bypass",
+        "region",
+        "focus-visible",
+        "button-name",
+        "link-name",
+      ],
+    },
     typography: { fontFamily: true, fontSize: true },
     responsive: { horizontalOverflow: true },
     images: { maxSize: true, format: true },

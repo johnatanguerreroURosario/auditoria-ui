@@ -40,7 +40,6 @@ const VIEWPORT_ICONS = {
 };
 
 const RULE_CATEGORY_MAP: Record<string, Record<string, boolean>> = {
-  accessibility: { altText: true, colorContrast: true, headings: true, keyboard: true },
   typography: { fontFamily: true, fontSize: true },
   responsive: { horizontalOverflow: true },
   images: { maxSize: true, format: true },
@@ -49,10 +48,6 @@ const RULE_CATEGORY_MAP: Record<string, Record<string, boolean>> = {
 };
 
 const RULE_ID_TO_CONFIG_KEY: Record<string, string> = {
-  "accessibility.altText": "altText",
-  "accessibility.colorContrast": "colorContrast",
-  "accessibility.headings": "headings",
-  "accessibility.keyboard": "keyboard",
   "typography.font-family": "fontFamily",
   "typography.font-size": "fontSize",
   "responsive.horizontal-overflow": "horizontalOverflow",
@@ -64,8 +59,13 @@ const RULE_ID_TO_CONFIG_KEY: Record<string, string> = {
   "visualIdentity.colors": "colors",
 };
 
-function buildRulesConfig(categories: Record<string, Record<string, boolean>>): RulesToggleConfig {
-  return categories as RulesToggleConfig;
+function buildRulesConfig(
+  categories: Record<string, Record<string, boolean>>,
+  axeRules: Record<string, boolean>
+): RulesToggleConfig {
+  const config = categories as unknown as RulesToggleConfig;
+  config.accessibility = { axeRules: Object.keys(axeRules).filter((k) => axeRules[k]) };
+  return config;
 }
 
 export function AuditSetupPanel({
@@ -85,6 +85,23 @@ export function AuditSetupPanel({
   const [selectedRules, setSelectedRules] = useState<Record<string, Record<string, boolean>>>(
     JSON.parse(JSON.stringify(RULE_CATEGORY_MAP))
   );
+
+  const [axeSearchQuery, setAxeSearchQuery] = useState("");
+  const [selectedAxeRules, setSelectedAxeRules] = useState<Record<string, boolean>>({
+    "image-alt": true,
+    "color-contrast": true,
+    "heading-order": true,
+    "page-has-heading-one": true,
+    "empty-heading": true,
+    "tabindex": true,
+    "accesskeys": true,
+    "bypass": true,
+    "region": true,
+    "focus-visible": true,
+    "button-name": true,
+    "link-name": true,
+  });
+
   const [submitting, setSubmitting] = useState(false);
 
   // ── Exclusiones ──────────────────────────────────────────────────────────
@@ -147,6 +164,23 @@ export function AuditSetupPanel({
     }));
   };
 
+  const toggleAxeRule = (ruleId: string) => {
+    setSelectedAxeRules((prev) => ({
+      ...prev,
+      [ruleId]: !prev[ruleId],
+    }));
+  };
+
+  const toggleAllAxeRules = (val: boolean) => {
+    const next: Record<string, boolean> = {};
+    availableRules
+      .filter((r) => r.category === "accessibility.axe")
+      .forEach((r) => {
+        next[r.id] = val;
+      });
+    setSelectedAxeRules(next);
+  };
+
   const toggleAllCategories = (val: boolean) => {
     setSelectedRules((prev) => {
       const next = { ...prev };
@@ -155,6 +189,7 @@ export function AuditSetupPanel({
       }
       return next;
     });
+    toggleAllAxeRules(val);
   };
 
   const validUrls = urls.filter((u) => u.url.trim() !== "");
@@ -162,7 +197,7 @@ export function AuditSetupPanel({
   const canStart =
     validUrls.length > 0 &&
     activeViewports.length > 0 &&
-    Object.values(selectedRules).some((cat) => Object.values(cat).some(Boolean));
+    (Object.values(selectedRules).some((cat) => Object.values(cat).some(Boolean)) || Object.values(selectedAxeRules).some(Boolean));
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -174,7 +209,7 @@ export function AuditSetupPanel({
           projectName: projectName || "Auditoría desde UI",
           urls: validUrls,
           viewports: activeViewports,
-          rules: buildRulesConfig(selectedRules),
+          rules: buildRulesConfig(selectedRules, selectedAxeRules),
           exclusions: {
             global: exclusionLines.filter((s) => s.trim()),
           },
@@ -348,7 +383,8 @@ export function AuditSetupPanel({
             </span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {Object.keys(RULE_CATEGORY_MAP).map((cat) => {
               const catRules = availableRules.filter((r) => r.category === cat);
               const someEnabled = Object.values(selectedRules[cat]).some(Boolean);
@@ -431,6 +467,79 @@ export function AuditSetupPanel({
               );
             })}
           </div>
+          
+          {/* BLOQUE ESPECIAL PARA REGLAS DE AXE-CORE (CON BUSCADOR) */}
+          <div className="mt-6 border rounded-xl overflow-hidden border-neutral-200">
+            <div className="bg-white px-4 py-3 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-md bg-accent-100 text-accent-700 flex items-center justify-center flex-shrink-0">
+                  <Monitor className="w-4 h-4" /> {/* Or any icon */}
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium text-neutral-800">Accesibilidad (Axe-core)</h3>
+                  <p className="text-[11px] text-neutral-500">Selecciona validaciones específicas de WCAG</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  placeholder="Buscar regla axe..."
+                  value={axeSearchQuery}
+                  onChange={(e) => setAxeSearchQuery(e.target.value)}
+                  className="text-xs px-3 py-1.5 border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-accent-500 w-full sm:w-48"
+                />
+                <button
+                  type="button"
+                  onClick={() => toggleAllAxeRules(!Object.values(selectedAxeRules).some(Boolean))}
+                  className="text-[11px] font-medium text-accent-600 hover:text-accent-700 bg-accent-50 hover:bg-accent-100 px-2.5 py-1.5 rounded-md transition-colors whitespace-nowrap"
+                >
+                  {Object.values(selectedAxeRules).some(Boolean) ? "Desmarcar todo" : "Marcar todo"}
+                </button>
+              </div>
+            </div>
+            
+            <div className="bg-white divide-y divide-neutral-50 max-h-80 overflow-y-auto">
+              {availableRules
+                .filter((r) => r.category === "accessibility.axe")
+                .filter((r) => 
+                  r.name.toLowerCase().includes(axeSearchQuery.toLowerCase()) || 
+                  r.id.toLowerCase().includes(axeSearchQuery.toLowerCase()) ||
+                  (r.description && r.description.toLowerCase().includes(axeSearchQuery.toLowerCase()))
+                )
+                .map((r) => {
+                  const active = !!selectedAxeRules[r.id];
+                  return (
+                    <label
+                      key={r.id}
+                      className="flex items-start gap-3 px-4 py-2.5 cursor-pointer hover:bg-neutral-50 transition-colors"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={active}
+                        onChange={() => toggleAxeRule(r.id)}
+                        className="mt-0.5 rounded text-accent-600 focus:ring-accent-500 border-neutral-300 bg-neutral-100"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className={cn("text-xs font-medium", active ? "text-neutral-800" : "text-neutral-500")}>
+                            {r.id}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-neutral-500 mt-0.5 leading-relaxed">
+                          {r.description || r.name}
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })}
+              {availableRules.filter((r) => r.category === "accessibility.axe").length === 0 && (
+                <div className="px-4 py-6 text-center text-xs text-neutral-400 italic">
+                  Cargando reglas de Axe-core...
+                </div>
+              )}
+            </div>
+          </div>
+          </>
         )}
       </div>
 

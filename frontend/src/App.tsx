@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import type { AuditResult, AuditSessionStatus, RuleDescriptor } from "./types";
 import {
   fetchRules,
+  fetchAxeRules,
   startAudit,
   fetchAuditStatus,
   fetchAuditResults,
@@ -32,8 +33,10 @@ export default function App() {
 
   // Load rule catalog on mount
   useEffect(() => {
-    fetchRules()
-      .then(setAvailableRules)
+    Promise.all([fetchRules(), fetchAxeRules()])
+      .then(([rules, axeRules]) => {
+        setAvailableRules([...rules, ...axeRules]);
+      })
       .catch((e: Error) => setRulesError(e.message))
       .finally(() => setRulesLoading(false));
   }, []);
