@@ -47,7 +47,7 @@ export class ExcelReporter {
     const uniqueUrls = Array.from(new Set(results.map((r) => r.url)));
     for (const u of uniqueUrls) {
       const urlResults = results.filter((r) => r.url === u);
-      const passed = urlResults.filter((r) => r.status === "passed").length;
+      const passed = urlResults.filter((r) => r.status === "passed" || r.status === "not-applicable").length;
       const failed = urlResults.filter((r) => r.status === "failed").length;
       const warnings = urlResults.filter((r) => r.status === "warning").length;
       const errors = urlResults.filter((r) => r.status === "error").length;
@@ -84,13 +84,28 @@ export class ExcelReporter {
     ];
 
     for (const r of results) {
+      const statusLabels: Record<string, string> = {
+        passed: "Superado",
+        failed: "Fallo",
+        warning: "Advertencia",
+        error: "Error técnico",
+        "not-applicable": "No Aplica",
+      };
+      const severityLabels: Record<string, string> = {
+        critical: "Crítico",
+        high: "Alto",
+        medium: "Medio",
+        low: "Bajo",
+        info: "Informativo",
+      };
+
       resultsSheet.addRow({
         url: r.url,
         viewport: r.viewport || "global",
         category: r.category,
         name: r.name || r.ruleId,
-        status: r.status.toUpperCase(),
-        severity: r.severity.toUpperCase(),
+        status: statusLabels[r.status] || r.status.toUpperCase(),
+        severity: severityLabels[r.severity] || r.severity.toUpperCase(),
         message: r.message,
         selector: r.selector || "-",
         expected: r.expected || "-",
@@ -145,6 +160,14 @@ export class ExcelReporter {
 
     const imageResults = results.filter((r) => r.category === "images" || r.ruleId.includes("alt-text"));
     for (const img of imageResults) {
+      const statusLabels: Record<string, string> = {
+        passed: "Superado",
+        failed: "Fallo",
+        warning: "Advertencia",
+        error: "Error técnico",
+        "not-applicable": "No Aplica",
+      };
+
       imagesSheet.addRow({
         url: img.url,
         imageUrl: (img.metadata?.imageUrl as string) || (img.metadata?.src as string) || "-",
@@ -152,7 +175,7 @@ export class ExcelReporter {
         format: (img.metadata?.format as string) || "-",
         size: img.actual || "-",
         alt: (img.metadata?.alt as string) || "-",
-        status: img.status.toUpperCase(),
+        status: statusLabels[img.status] || img.status.toUpperCase(),
         message: img.message,
       });
     }

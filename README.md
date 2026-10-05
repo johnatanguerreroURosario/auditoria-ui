@@ -12,14 +12,8 @@ Evalúa sistemáticamente accesibilidad (WCAG 2.2), usabilidad, diseño responsi
 - [Arquitectura del Sistema](#arquitectura-del-sistema)
 - [Estructura del Proyecto](#estructura-del-proyecto)
 - [Instalación](#instalación)
-- [Configuración](#configuración)
-  - [1. Configuración de URLs (`urls.yaml`)](#1-configuración-de-urls-urlsyaml)
-  - [2. Configuración de Viewports (`viewports.yaml`)](#2-configuración-de-viewports-viewportsyaml)
-  - [3. Activación y Parámetros de Reglas (`rules.yaml`)](#3-activación-y-parámetros-de-reglas-rulesyaml)
-  - [4. Identidad Visual de Marca (`visual-identity.yaml`)](#4-identidad-visual-de-marca-visual-identityyaml)
-- [Ejecución de la Suite](#ejecución-de-la-suite)
-  - [Comandos Principales](#comandos-principales)
-  - [Opciones de CLI](#opciones-de-cli)
+- [Configuración Base (`config/`)](#configuración-base-config)
+- [Ejecución de la Suite (Interfaz Web)](#ejecución-de-la-suite-interfaz-web)
 - [Reportes y Evidencias](#reportes-y-evidencias)
   - [Reporte HTML Interactivo (`reports/audit-report.html`)](#reporte-html-interactivo-reportsaudit-reporthtml)
   - [Reporte Excel Consolidado (`reports/audit-report.xlsx`)](#reporte-excel-consolidado-reportsaudit-reportxlsx)
@@ -46,27 +40,64 @@ Evalúa sistemáticamente accesibilidad (WCAG 2.2), usabilidad, diseño responsi
 
 ## 🏗️ Arquitectura del Sistema
 
-```text
-URLs (config/urls.yaml)
-  │
-  ▼
-AuditRunner (core/runner.ts) ──► Playwright (Browser & Viewports Loop)
-  │
-  ▼
-RuleRegistry (core/registry.ts) ──► Reglas Activas (AuditRule[])
-  │                                    ├── accessibility/*
-  │                                    ├── typography/*
-  │                                    ├── responsive/*
-  │                                    ├── images/*
-  │                                    ├── interaction/*
-  │                                    └── visual-identity/*
-  ▼
-Resultados Normalizados (AuditResult[])
-  │
-  ├────────────────────────────┐
-  ▼                            ▼
-Reporter HTML                Reporter Excel
-(reports/audit-report.html)  (reports/audit-report.xlsx)
+```mermaid
+flowchart TD
+    subgraph Frontend [Interfaz de Usuario (React + Vite)]
+        UI[Audit Setup Panel]
+        Prog[Progress Dashboard]
+        ResUI[Results Viewer]
+    end
+
+    subgraph API [Servidor API (Express)]
+        Route[Rutas /api/audit]
+        State[In-Memory Session Store]
+    end
+
+    subgraph Core [Motor de Auditoría]
+        Runner[AuditRunner]
+        Registry[RuleRegistry]
+        PW[Playwright Browser]
+    end
+
+    subgraph Rules [Categorías de Reglas]
+        R1[Accesibilidad]
+        R2[Tipografía]
+        R3[Imágenes]
+        R4[Interacción]
+        R5[Identidad Visual]
+        R6[Responsive]
+    end
+
+    subgraph Config [Configuración Base]
+        YAML[YAML Files\nExclusions / Reglas]
+    end
+
+    subgraph Outputs [Artefactos de Salida]
+        ReportHTML[HTML Interactivo\nTemplate React]
+        ReportExcel[Libro Excel\nExcelJS]
+        Screenshots[Capturas de Pantalla]
+    end
+
+    UI -->|1. Iniciar Auditoría| Route
+    Route --> State
+    Route -.->|2. Dispara Tarea Asíncrona| Runner
+    Prog -->|Polling /status| State
+    Runner <-->|Controla| PW
+    Runner -->|Usa| Registry
+    Registry -->|Carga| Rules
+    YAML --> Route
+    
+    Rules -->|Valida DOM & Network| PW
+    Rules -->|Genera| Results[(AuditResults)]
+    
+    Runner -->|3. Recopila| Results
+    Results -->|4. Construye| ReportHTML
+    Results -->|5. Construye| ReportExcel
+    Results -->|Guarda| Screenshots
+    
+    ReportHTML -.->|Descargable| ResUI
+    ReportExcel -.->|Descargable| ResUI
+    State -.->|Resultados JSON| ResUI
 ```
 
 ---
@@ -76,12 +107,12 @@ Reporter HTML                Reporter Excel
 ```text
 auditoria-ui/
 ├── config/
-│   ├── urls.yaml              # URLs a evaluar y metadatos
-│   ├── rules.yaml             # Toggles de activación y umbrales por regla
-│   ├── viewports.yaml         # Pantallas configuradas (desktop, tablet, mobile)
+│   ├── exclusions.yaml        # Reglas globales y específicas de exclusión de elementos (selectores CSS)
+│   ├── rules.yaml             # Toggles de activación y umbrales técnicos base por regla
 │   └── visual-identity.yaml   # Colores de marca, tipografías y border-radius
+├── frontend/                  # Interfaz de usuario React + Vite
 ├── src/
-│   ├── cli.ts                 # CLI entrypoint (--url, --category, --headed)
+│   ├── api-server.ts          # Backend orquestador (Express)
 │   ├── core/
 │   │   ├── audit-context.ts   # Tipos de contexto compartido inyectado a las reglas
 │   │   ├── browser.ts         # Gestor del ciclo de vida de Playwright Chromium
@@ -143,85 +174,23 @@ auditoria-ui/
    npx playwright install chromium
    ```
 
+4. **Instalar dependencias del frontend**:
+   ```bash
+   cd frontend
+   npm install
+   cd ..
+   ```
+
 ---
 
-## ⚙️ Configuración
+## ⚙️ Configuración Base (`config/`)
 
-Todo el comportamiento de la suite es configurable vía archivos YAML sin necesidad de tocar código TypeScript.
+Aunque la selección de URLs, dispositivos (Viewports) y qué reglas auditar se realiza cómodamente **desde la Interfaz de Usuario**, existen algunos parámetros técnicos globales que se configuran directamente en los archivos YAML de la carpeta `config/`:
 
-### 1. Configuración de URLs (`urls.yaml`)
-
-Permite definir la lista de páginas a evaluar, soportando formato simple o con metadatos:
-
-```yaml
-project:
-  name: "Auditoría Portal Web Universidad"
-
-urls:
-  - url: "https://ejemplo.edu.co/"
-    name: "Home"
-    type: "landing"
-
-  - url: "https://ejemplo.edu.co/programas"
-    name: "Programas Académicos"
-    type: "listing"
-
-  - url: "https://ejemplo.edu.co/contacto"
-    name: "Formulario de Contacto"
-    type: "form"
-```
-
-### 2. Configuración de Viewports (`viewports.yaml`)
-
-Define las resoluciones en las cuales se evaluará cada URL:
+### 1. Umbrales y Parámetros Base (`rules.yaml`)
+Define los umbrales de validación, por ejemplo, los KB permitidos por imagen o los tamaños mínimos de tipografía:
 
 ```yaml
-viewports:
-  - name: desktop
-    width: 1440
-    height: 900
-
-  - name: tablet
-    width: 768
-    height: 1024
-
-  - name: mobile
-    width: 390
-    height: 844
-```
-
-### 3. Activación y Parámetros de Reglas (`rules.yaml`)
-
-Permite prender/apagar cualquier validación individual y calibrar sus umbrales técnicos:
-
-```yaml
-rules:
-  accessibility:
-    axe: true
-    altText: true
-    headings: true
-    keyboard: true
-
-  typography:
-    fontFamily: true
-    fontSize: true
-
-  responsive:
-    horizontalOverflow: true
-
-  images:
-    maxSize: true
-    format: true
-
-  interaction:
-    menus: true
-    links: true
-    buttons: true
-
-  visualIdentity:
-    colors: true
-    fonts: true
-
 typography:
   minimumFontSize:
     body: 16       # px
@@ -240,14 +209,10 @@ images:
     - jpg
     - png
     - svg
-
-headings:
-  allowMultipleH1: false
 ```
 
-### 4. Identidad Visual de Marca (`visual-identity.yaml`)
-
-Establece las directrices gráficas institucionales:
+### 2. Identidad Visual de Marca (`visual-identity.yaml`)
+Establece las directrices gráficas institucionales para la prueba de diseño corporativo:
 
 ```yaml
 visualIdentity:
@@ -270,51 +235,47 @@ visualIdentity:
       - "Montserrat"
       - "system-ui"
       - "sans-serif"
+```
 
-  borderRadius:
-    allowed:
-      - 0
-      - 4
-      - 8
-      - 12
-      - 16
+### 3. Exclusiones (`exclusions.yaml`)
+Permite definir reglas globales para omitir de las validaciones elementos que, por naturaleza técnica o de terceros, sabemos que no cumplirán (ej. chat de soporte, iframes, componentes inyectados):
+
+```yaml
+global:
+  - "#chat-widget"
+  - ".cookie-banner"
+
+accessibility:
+  - "iframe[src*='youtube']"
 ```
 
 ---
 
-## 💻 Ejecución de la Suite
+## 💻 Ejecución de la Suite (Interfaz Web)
 
-### Comandos Principales
+El proyecto funciona con una arquitectura cliente/servidor. Para ejecutar la suite necesitas iniciar el backend y el frontend.
 
-- **Ejecutar auditoría completa** (todas las URLs y viewports configurados):
-  ```bash
-  npm run audit
-  ```
+1. **Iniciar el servidor API (Backend)**
+   En una terminal, ejecuta:
+   ```bash
+   npm run api
+   ```
+   *(El servidor correrá en http://localhost:3001)*
 
-- **Auditar una URL específica desde la terminal**:
-  ```bash
-  npm run audit -- --url=https://ejemplo.edu.co/programas
-  ```
+2. **Iniciar la Interfaz Gráfica (Frontend)**
+   Abre una **nueva pestaña** en tu terminal y ejecuta:
+   ```bash
+   cd frontend
+   npm run dev
+   ```
+   *(El frontend estará disponible en http://localhost:5173)*
 
-- **Filtrar por una categoría de prueba**:
-  ```bash
-  npm run audit -- --category=accessibility
-  npm run audit -- --category=responsive
-  npm run audit -- --category=images
-  npm run audit -- --category=typography
-  npm run audit -- --category=interaction
-  npm run audit -- --category=visualIdentity
-  ```
-
-- **Ejecutar con el navegador visible (modo headed)**:
-  ```bash
-  npm run audit -- --headed
-  ```
-
-- **Combinar parámetros**:
-  ```bash
-  npm run audit -- --url=https://ejemplo.edu.co/ --category=accessibility --headed
-  ```
+Una vez ambos estén corriendo, abre **http://localhost:5173** en tu navegador. Desde allí podrás:
+- Agregar múltiples URLs a auditar al mismo tiempo.
+- Elegir si auditar en Desktop o Mobile.
+- Prender o apagar categorías de reglas específicas (Accesibilidad, Tipografía, Imágenes, etc).
+- Monitorear el progreso en tiempo real de cada dispositivo evaluado.
+- Descargar el reporte completo y auto-contenido una vez finalizada la prueba.
 
 ---
 
