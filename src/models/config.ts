@@ -78,8 +78,8 @@ export interface ExclusionsConfig {
 
 export interface RulesToggleConfig {
   accessibility?: {
-    axe?: boolean;
     altText?: boolean;
+    colorContrast?: boolean;
     headings?: boolean;
     keyboard?: boolean;
     [key: string]: boolean | undefined;

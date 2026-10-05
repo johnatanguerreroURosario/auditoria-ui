@@ -109,7 +109,7 @@ app.post("/api/audit", async (req: Request, res: Response) => {
   ];
 
   const rulesConfig: RulesToggleConfig = body.rules ?? {
-    accessibility: { axe: true, altText: true, headings: true, keyboard: true },
+    accessibility: { altText: true, colorContrast: true, headings: true, keyboard: true },
     typography: { fontFamily: true, fontSize: true },
     responsive: { horizontalOverflow: true },
     images: { maxSize: true, format: true },

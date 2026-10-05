@@ -4,10 +4,23 @@ import type { AuditContext, AuditRule } from "../../models/rule.js";
 import { buildExclusionSelector } from "../../core/exclusion-helper.js";
 
 export class AxeAuditRule implements AuditRule {
-  readonly id = "accessibility.axe";
-  readonly name = "Auditoría General de Accesibilidad (Axe-Core)";
+  readonly id: string;
+  readonly name: string;
   readonly category = "accessibility";
-  readonly description = "Ejecuta el motor axe-core según estándares WCAG 2.0, 2.1 y 2.2";
+  readonly description: string;
+  readonly axeRules: string[] | undefined;
+
+  constructor(
+    id = "accessibility.axe",
+    name = "Auditoría General de Accesibilidad (Axe-Core)",
+    description = "Ejecuta el motor axe-core según estándares WCAG",
+    axeRules?: string[]
+  ) {
+    this.id = id;
+    this.name = name;
+    this.description = description;
+    this.axeRules = axeRules;
+  }
 
   async run(context: AuditContext): Promise<AuditResult[]> {
     const results: AuditResult[] = [];
@@ -15,8 +28,13 @@ export class AxeAuditRule implements AuditRule {
 
     try {
       const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
-      let builder = new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]);
+      let builder = new AxeBuilder({ page });
+      
+      if (this.axeRules && this.axeRules.length > 0) {
+        builder = builder.withRules(this.axeRules);
+      } else {
+        builder = builder.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]);
+      }
 
       if (exclusionSel) {
         // axe-core exclude accepts a string selector; it will ignore the element and all its children

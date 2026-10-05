@@ -40,7 +40,7 @@ const VIEWPORT_ICONS = {
 };
 
 const RULE_CATEGORY_MAP: Record<string, Record<string, boolean>> = {
-  accessibility: { axe: true, altText: true, headings: true, keyboard: true },
+  accessibility: { altText: true, colorContrast: true, headings: true, keyboard: true },
   typography: { fontFamily: true, fontSize: true },
   responsive: { horizontalOverflow: true },
   images: { maxSize: true, format: true },
@@ -49,8 +49,8 @@ const RULE_CATEGORY_MAP: Record<string, Record<string, boolean>> = {
 };
 
 const RULE_ID_TO_CONFIG_KEY: Record<string, string> = {
-  "accessibility.axe": "axe",
-  "accessibility.alt-text": "altText",
+  "accessibility.altText": "altText",
+  "accessibility.colorContrast": "colorContrast",
   "accessibility.headings": "headings",
   "accessibility.keyboard": "keyboard",
   "typography.font-family": "fontFamily",
