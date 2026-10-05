@@ -45,7 +45,7 @@ const RULE_CATEGORY_MAP: Record<string, Record<string, boolean>> = {
   responsive: { horizontalOverflow: true },
   images: { maxSize: true, format: true },
   interaction: { menus: true, links: true, buttons: true },
-  visualIdentity: { colors: true, fonts: true },
+  visualIdentity: { colors: true },
 };
 
 const RULE_ID_TO_CONFIG_KEY: Record<string, string> = {
@@ -62,7 +62,6 @@ const RULE_ID_TO_CONFIG_KEY: Record<string, string> = {
   "interaction.links": "links",
   "interaction.buttons": "buttons",
   "visualIdentity.colors": "colors",
-  "visualIdentity.fonts": "fonts",
 };
 
 function buildRulesConfig(categories: Record<string, Record<string, boolean>>): RulesToggleConfig {

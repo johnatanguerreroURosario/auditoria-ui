@@ -106,7 +106,6 @@ export interface RulesToggleConfig {
   };
   visualIdentity?: {
     colors?: boolean;
-    fonts?: boolean;
     [key: string]: boolean | undefined;
   };
   [category: string]: Record<string, boolean | undefined> | undefined;

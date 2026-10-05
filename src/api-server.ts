@@ -114,7 +114,7 @@ app.post("/api/audit", async (req: Request, res: Response) => {
     responsive: { horizontalOverflow: true },
     images: { maxSize: true, format: true },
     interaction: { menus: true, links: true, buttons: true },
-    visualIdentity: { colors: true, fonts: true },
+    visualIdentity: { colors: true },
   };
 
   // Cargar exclusiones base desde exclusions.yaml y fusionar con las de la UI

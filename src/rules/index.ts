@@ -12,7 +12,6 @@ import { MenuInteractionRule } from "./interaction/menus.js";
 import { LinkIntegrityRule } from "./interaction/links.js";
 import { ButtonInteractionRule } from "./interaction/buttons.js";
 import { VisualIdentityColorsRule } from "./visual-identity/colors.js";
-import { VisualIdentityFontsRule } from "./visual-identity/fonts.js";
 
 export function getAllStandardRules(): AuditRule[] {
   return [
@@ -40,7 +39,6 @@ export function getAllStandardRules(): AuditRule[] {
 
     // Identidad Visual
     new VisualIdentityColorsRule(),
-    new VisualIdentityFontsRule(),
   ];
 }
 
@@ -57,4 +55,3 @@ export * from "./interaction/menus.js";
 export * from "./interaction/links.js";
 export * from "./interaction/buttons.js";
 export * from "./visual-identity/colors.js";
-export * from "./visual-identity/fonts.js";

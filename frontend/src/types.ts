@@ -49,7 +49,7 @@ export interface RulesToggleConfig {
   responsive?: { horizontalOverflow?: boolean };
   images?: { maxSize?: boolean; format?: boolean };
   interaction?: { menus?: boolean; links?: boolean; buttons?: boolean };
-  visualIdentity?: { colors?: boolean; fonts?: boolean };
+  visualIdentity?: { colors?: boolean };
 }
 
 /**
