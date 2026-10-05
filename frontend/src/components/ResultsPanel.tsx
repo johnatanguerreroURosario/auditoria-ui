@@ -251,7 +251,7 @@ function ResultCard({ result }: { result: AuditResult }) {
           {result.metadata && Object.keys(result.metadata).length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
               {/* Image specific preview */}
-              {result.metadata.imageUrl && typeof result.metadata.imageUrl === "string" && (
+              {typeof result.metadata.imageUrl === "string" && result.metadata.imageUrl && (
                 <div className="col-span-full">
                   <div className="text-xs font-medium text-neutral-500 mb-1 flex items-center gap-1">
                     <ImageIcon className="w-3.5 h-3.5" />
@@ -280,7 +280,7 @@ function ResultCard({ result }: { result: AuditResult }) {
               )}
 
               {/* Color specific preview */}
-              {result.metadata.detectedHex && typeof result.metadata.detectedHex === "string" && (
+              {typeof result.metadata.detectedHex === "string" && result.metadata.detectedHex && (
                 <div>
                   <div className="text-xs font-medium text-neutral-500 mb-1 flex items-center gap-1">
                     <Palette className="w-3.5 h-3.5" />

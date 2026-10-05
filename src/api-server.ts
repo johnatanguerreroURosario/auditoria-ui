@@ -2,6 +2,7 @@ import express, { Request, Response } from "express";
 import cors from "cors";
 import * as path from "node:path";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import { RuleRegistry } from "./core/registry.js";
 import { AuditRunner } from "./core/runner.js";
 import { getAllStandardRules } from "./rules/index.js";
@@ -10,9 +11,24 @@ import type { AppConfig, ExclusionsConfig, ViewportConfig, RulesToggleConfig } f
 import type { AuditResult } from "./models/audit-result.js";
 
 const app = express();
-const PORT = 3001;
+const PORT = Number(process.env.PORT) || 3001;
+const HOST = process.env.HOST || "0.0.0.0";
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
+// En producción (Vercel) el filesystem es de solo lectura salvo /tmp.
+const REPORTS_ROOT = process.env.REPORTS_DIR
+  ? path.resolve(process.env.REPORTS_DIR)
+  : IS_PRODUCTION
+    ? path.join(os.tmpdir(), "auditoria-reports")
+    : path.resolve(process.cwd(), "reports");
+const FRONTEND_DIST = path.resolve(process.cwd(), "frontend", "dist");
 
-app.use(cors({ origin: "http://localhost:5173" }));
+// En producción frontend y API comparten origen, por lo que CORS solo se habilita en desarrollo
+// (o si se define CORS_ORIGIN explícitamente).
+if (process.env.CORS_ORIGIN) {
+  app.use(cors({ origin: process.env.CORS_ORIGIN.split(",") }));
+} else if (!IS_PRODUCTION) {
+  app.use(cors({ origin: "http://localhost:5173" }));
+}
 app.use(express.json());
 
 // ─── In-memory session store (no persistence) ─────────────────────────────
@@ -84,7 +100,7 @@ app.post("/api/audit", async (req: Request, res: Response) => {
   }
 
   const sessionId = generateId();
-  const outputDir = path.resolve(process.cwd(), "reports", sessionId);
+  const outputDir = path.join(REPORTS_ROOT, sessionId);
   fs.mkdirSync(outputDir, { recursive: true });
 
   const viewports: ViewportConfig[] = body.viewports ?? [
@@ -283,7 +299,19 @@ app.delete("/api/audit/:id", (req: Request, res: Response) => {
   res.json({ ok: true });
 });
 
-app.listen(PORT, () => {
-  console.log(`\n🚀 API Server corriendo en http://localhost:${PORT}`);
-  console.log(`   Frontend esperado en http://localhost:5173\n`);
+// ─── Frontend estático (producción) con fallback SPA ─────────────────────
+if (fs.existsSync(path.join(FRONTEND_DIST, "index.html"))) {
+  app.use(express.static(FRONTEND_DIST));
+  app.use((req: Request, res: Response, next) => {
+    if ((req.method !== "GET" && req.method !== "HEAD") || req.path.startsWith("/api/")) {
+      next();
+      return;
+    }
+    res.sendFile(path.join(FRONTEND_DIST, "index.html"));
+  });
+}
+
+app.listen(PORT, HOST, () => {
+  console.log(`\n🚀 API Server escuchando en http://${HOST}:${PORT}`);
+  if (!IS_PRODUCTION) console.log(`   Frontend esperado en http://localhost:5173\n`);
 });
