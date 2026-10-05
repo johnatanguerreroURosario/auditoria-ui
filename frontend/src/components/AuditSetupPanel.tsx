@@ -48,20 +48,25 @@ const RULE_CATEGORY_MAP: Record<string, Record<string, boolean>> = {
   visualIdentity: { colors: true, fonts: true },
 };
 
-function buildRulesConfig(categories: Record<string, boolean>): RulesToggleConfig {
-  const config: RulesToggleConfig = {};
-  for (const [cat, enabled] of Object.entries(categories)) {
-    if (enabled && RULE_CATEGORY_MAP[cat]) {
-      (config as Record<string, Record<string, boolean>>)[cat] = Object.fromEntries(
-        Object.keys(RULE_CATEGORY_MAP[cat]).map((k) => [k, true])
-      );
-    } else {
-      (config as Record<string, Record<string, boolean>>)[cat] = Object.fromEntries(
-        Object.keys(RULE_CATEGORY_MAP[cat] ?? {}).map((k) => [k, false])
-      );
-    }
-  }
-  return config;
+const RULE_ID_TO_CONFIG_KEY: Record<string, string> = {
+  "accessibility.axe": "axe",
+  "accessibility.alt-text": "altText",
+  "accessibility.headings": "headings",
+  "accessibility.keyboard": "keyboard",
+  "typography.font-family": "fontFamily",
+  "typography.font-size": "fontSize",
+  "responsive.horizontal-overflow": "horizontalOverflow",
+  "images.max-size": "maxSize",
+  "images.format": "format",
+  "interaction.menus": "menus",
+  "interaction.links": "links",
+  "interaction.buttons": "buttons",
+  "visualIdentity.colors": "colors",
+  "visualIdentity.fonts": "fonts",
+};
+
+function buildRulesConfig(categories: Record<string, Record<string, boolean>>): RulesToggleConfig {
+  return categories as RulesToggleConfig;
 }
 
 export function AuditSetupPanel({
@@ -78,8 +83,8 @@ export function AuditSetupPanel({
     tablet: false,
     mobile: true,
   });
-  const [selectedCategories, setSelectedCategories] = useState<Record<string, boolean>>(
-    Object.fromEntries(Object.keys(RULE_CATEGORY_MAP).map((k) => [k, true]))
+  const [selectedRules, setSelectedRules] = useState<Record<string, Record<string, boolean>>>(
+    JSON.parse(JSON.stringify(RULE_CATEGORY_MAP))
   );
   const [submitting, setSubmitting] = useState(false);
 
@@ -123,11 +128,34 @@ export function AuditSetupPanel({
   };
 
   const toggleCategory = (cat: string) => {
-    setSelectedCategories((prev) => ({ ...prev, [cat]: !prev[cat] }));
+    setSelectedRules((prev) => {
+      const isAllEnabled = Object.values(prev[cat]).every(Boolean);
+      const nextState = !isAllEnabled;
+      return {
+        ...prev,
+        [cat]: Object.fromEntries(Object.keys(prev[cat]).map((k) => [k, nextState])),
+      };
+    });
+  };
+
+  const toggleRule = (cat: string, ruleKey: string) => {
+    setSelectedRules((prev) => ({
+      ...prev,
+      [cat]: {
+        ...prev[cat],
+        [ruleKey]: !prev[cat][ruleKey],
+      },
+    }));
   };
 
   const toggleAllCategories = (val: boolean) => {
-    setSelectedCategories(Object.fromEntries(Object.keys(RULE_CATEGORY_MAP).map((k) => [k, val])));
+    setSelectedRules((prev) => {
+      const next = { ...prev };
+      for (const cat of Object.keys(next)) {
+        next[cat] = Object.fromEntries(Object.keys(next[cat]).map((k) => [k, val]));
+      }
+      return next;
+    });
   };
 
   const validUrls = urls.filter((u) => u.url.trim() !== "");
@@ -135,7 +163,7 @@ export function AuditSetupPanel({
   const canStart =
     validUrls.length > 0 &&
     activeViewports.length > 0 &&
-    Object.values(selectedCategories).some(Boolean);
+    Object.values(selectedRules).some((cat) => Object.values(cat).some(Boolean));
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -147,7 +175,7 @@ export function AuditSetupPanel({
           projectName: projectName || "Auditoría desde UI",
           urls: validUrls,
           viewports: activeViewports,
-          rules: buildRulesConfig(selectedCategories),
+          rules: buildRulesConfig(selectedRules),
           exclusions: {
             global: exclusionLines.filter((s) => s.trim()),
           },
@@ -156,7 +184,7 @@ export function AuditSetupPanel({
         setSubmitting(false);
       }
     },
-    [canStart, submitting, onStart, projectName, validUrls, activeViewports, selectedCategories, exclusionLines]
+    [canStart, submitting, onStart, projectName, validUrls, activeViewports, selectedRules, exclusionLines]
   );
 
   return (
@@ -321,54 +349,86 @@ export function AuditSetupPanel({
             </span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {Object.keys(RULE_CATEGORY_MAP).map((cat) => {
-              const active = selectedCategories[cat];
-              const ruleCount = availableRules.filter((r) => r.category === cat).length;
+              const catRules = availableRules.filter((r) => r.category === cat);
+              const someEnabled = Object.values(selectedRules[cat]).some(Boolean);
+              const allEnabled = Object.values(selectedRules[cat]).every(Boolean);
               return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => toggleCategory(cat)}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg border text-left transition-all group",
-                    active
-                      ? "border-accent-200 bg-accent-50"
-                      : "border-neutral-200 bg-white hover:border-neutral-300"
-                  )}
-                  id={`cat-${cat}`}
-                >
-                  <div
+                <div key={cat} className={cn("flex flex-col border rounded-xl overflow-hidden transition-all", someEnabled ? "border-accent-200 shadow-sm" : "border-neutral-200")}>
+                  {/* Header de la categoría */}
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory(cat)}
                     className={cn(
-                      "w-8 h-8 rounded-md flex items-center justify-center text-sm flex-shrink-0 transition-colors",
-                      active ? "bg-accent-600 text-white" : "bg-neutral-100 text-neutral-500 group-hover:bg-neutral-200"
+                      "flex items-center gap-3 px-3 py-2.5 text-left transition-all group",
+                      someEnabled ? "bg-accent-50" : "bg-white hover:bg-neutral-50"
                     )}
+                    id={`cat-${cat}`}
                   >
-                    {categoryIcon(cat)}
-                  </div>
-                  <div className="min-w-0">
-                    <div className={cn("text-sm font-medium", active ? "text-accent-800" : "text-neutral-700")}>
-                      {categoryLabel(cat)}
-                    </div>
-                    {ruleCount > 0 && (
-                      <div className="text-xs text-neutral-400">{ruleCount} regla{ruleCount !== 1 ? "s" : ""}</div>
-                    )}
-                  </div>
-                  <div className="ml-auto">
                     <div
                       className={cn(
-                        "w-4 h-4 rounded border-2 flex items-center justify-center transition-all",
-                        active ? "bg-accent-600 border-accent-600" : "border-neutral-300"
+                        "w-8 h-8 rounded-md flex items-center justify-center text-sm flex-shrink-0 transition-colors",
+                        someEnabled ? "bg-accent-600 text-white" : "bg-neutral-100 text-neutral-500 group-hover:bg-neutral-200"
                       )}
                     >
-                      {active && (
-                        <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 10 10">
-                          <path d="M1.5 5L4 7.5L8.5 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
+                      {categoryIcon(cat)}
                     </div>
+                    <div className="min-w-0">
+                      <div className={cn("text-sm font-medium", someEnabled ? "text-accent-800" : "text-neutral-700")}>
+                        {categoryLabel(cat)}
+                      </div>
+                    </div>
+                    <div className="ml-auto">
+                      <div
+                        className={cn(
+                          "w-4 h-4 rounded border-2 flex items-center justify-center transition-all",
+                          allEnabled ? "bg-accent-600 border-accent-600" : someEnabled ? "bg-accent-500 border-accent-500" : "border-neutral-300"
+                        )}
+                      >
+                        {someEnabled && (
+                          <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 10 10">
+                            {allEnabled ? (
+                              <path d="M1.5 5L4 7.5L8.5 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                            ) : (
+                              <path d="M2 5H8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                            )}
+                          </svg>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Lista de reglas individuales */}
+                  <div className="flex flex-col gap-0 border-t border-neutral-100 bg-white divide-y divide-neutral-50">
+                    {catRules.map((r) => {
+                      const ruleKey = RULE_ID_TO_CONFIG_KEY[r.id];
+                      if (!ruleKey) return null;
+                      const active = selectedRules[cat][ruleKey];
+                      return (
+                        <label
+                          key={r.id}
+                          className="flex items-start gap-3 px-4 py-2.5 cursor-pointer hover:bg-neutral-50 transition-colors"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={active}
+                            onChange={() => toggleRule(cat, ruleKey)}
+                            className="mt-0.5 rounded text-accent-600 focus:ring-accent-500 border-neutral-300 bg-neutral-100"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className={cn("text-xs font-medium", active ? "text-neutral-800" : "text-neutral-500")}>
+                              {r.name}
+                            </div>
+                            <div className="text-[11px] text-neutral-400 mt-0.5 leading-relaxed">
+                              {r.description}
+                            </div>
+                          </div>
+                        </label>
+                      );
+                    })}
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
