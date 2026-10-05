@@ -46,6 +46,21 @@ const STATUS_ICON = {
   "not-applicable": MinusCircle,
 } as const;
 
+function renderWithLinks(text: string) {
+  if (!text) return null;
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  const parts = text.split(urlRegex);
+  return parts.map((part, i) =>
+    urlRegex.test(part) ? (
+      <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-accent-600 hover:underline font-medium break-all">
+        {part}
+      </a>
+    ) : (
+      part
+    )
+  );
+}
+
 // ── Stat card ───────────────────────────────────────────────────────────────
 function StatCard({
   label,
@@ -318,7 +333,7 @@ function ResultCard({ result }: { result: AuditResult }) {
           {result.recommendation && (
             <div className="flex items-start gap-2 bg-accent-50 border border-accent-100 rounded-lg px-3 py-2.5">
               <Lightbulb className="w-4 h-4 text-accent-500 flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-accent-800 leading-relaxed">{result.recommendation}</p>
+              <p className="text-xs text-accent-800 leading-relaxed">{renderWithLinks(result.recommendation)}</p>
             </div>
           )}
         </div>

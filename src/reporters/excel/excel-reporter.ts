@@ -126,7 +126,7 @@ export class ExcelReporter {
         tags: ax.wcag || "",
         html: ax.htmlSnippet || "-",
         selector: ax.selector || "-",
-        helpUrl: (ax.metadata?.helpUrl as string) || "-",
+        helpUrl: ax.metadata?.helpUrl ? { text: ax.metadata.helpUrl as string, hyperlink: ax.metadata.helpUrl as string } : "-",
       });
     }
 

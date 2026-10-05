@@ -442,7 +442,7 @@ export class HtmlReporter {
 
             \${item.htmlSnippet ? \`<div class="detail-box"><code>\${escapeHtml(item.htmlSnippet)}</code></div>\` : ''}
 
-            \${item.recommendation ? \`<div class="recommendation-box">💡 <strong>Recomendación:</strong> \${escapeHtml(item.recommendation)}</div>\` : ''}
+            \${item.recommendation ? \`<div class="recommendation-box">💡 <strong>Recomendación:</strong> \${linkify(escapeHtml(item.recommendation))}</div>\` : ''}
 
             \${item.screenshotPath ? \`
               <div>
@@ -461,6 +461,11 @@ export class HtmlReporter {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function linkify(str) {
+      if (!str) return '';
+      return str.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color: #0369a1; text-decoration: underline; font-weight: 500;">$1</a>');
     }
 
     function applyFilters() {
