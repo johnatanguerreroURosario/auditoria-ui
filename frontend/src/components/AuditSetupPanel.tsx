@@ -126,6 +126,29 @@ export function AuditSetupPanel({
     ];
   });
 
+  // Sincronizar exclusiones desde el backend (archivo exclusions.yaml) al cargar
+  useEffect(() => {
+    fetch("/api/exclusions")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && Array.isArray(data.global)) {
+          setExclusionLines((prev) => {
+            const current = new Set(prev);
+            let changed = false;
+            const next = [...prev];
+            for (const item of data.global) {
+              if (!current.has(item)) {
+                next.push(item);
+                changed = true;
+              }
+            }
+            return changed ? next : prev;
+          });
+        }
+      })
+      .catch((err) => console.error("Error al cargar exclusiones del backend:", err));
+  }, []);
+
   // Persistir en localStorage cada que algo cambie
   useEffect(() => {
     localStorage.setItem("audit_projectName", projectName);
