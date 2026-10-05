@@ -14,6 +14,7 @@ import {
   ChevronDown,
   ChevronUp,
   X,
+  RotateCcw,
 } from "lucide-react";
 import type { RuleDescriptor, RulesToggleConfig, UrlTarget, ViewportConfig } from "../types";
 import type { StartAuditParams } from "../api";
@@ -217,6 +218,38 @@ export function AuditSetupPanel({
     validUrls.length > 0 &&
     activeViewports.length > 0 &&
     (Object.values(selectedRules).some((cat) => Object.values(cat).some(Boolean)) || Object.values(selectedAxeRules).some(Boolean));
+
+  const resetToDefaults = () => {
+    if (!window.confirm("¿Estás seguro de que quieres restaurar la configuración a sus valores por defecto? Se perderán tus cambios actuales.")) {
+      return;
+    }
+    
+    setProjectName("");
+    setUrls([{ url: "", name: "", type: "general" }]);
+    setSelectedViewports({ desktop: true, tablet: false, mobile: true });
+    setSelectedRules(JSON.parse(JSON.stringify(RULE_CATEGORY_MAP)));
+    setSelectedAxeRules({
+      "image-alt": true,
+      "color-contrast": true,
+      "heading-order": true,
+      "page-has-heading-one": true,
+      "empty-heading": true,
+      "tabindex": true,
+      "accesskeys": true,
+      "bypass": true,
+      "region": true,
+      "focus-visible": true,
+      "button-name": true,
+      "link-name": true,
+    });
+    setExclusionLines([
+      ".header__top",
+      ".header__sticky",
+      ".footer__top",
+      ".footer__center",
+      ".footer__bottom",
+    ]);
+  };
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -669,7 +702,16 @@ export function AuditSetupPanel({
       )}
 
       {/* Submit */}
-      <div className="flex justify-end pb-8">
+      <div className="flex justify-between items-center pb-8 border-t border-neutral-100 pt-6 mt-4">
+        <button
+          type="button"
+          onClick={resetToDefaults}
+          disabled={submitting}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+        >
+          <RotateCcw className="w-4 h-4" />
+          Restaurar defaults
+        </button>
         <button
           type="submit"
           disabled={!canStart || submitting}
