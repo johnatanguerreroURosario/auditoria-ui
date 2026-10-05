@@ -246,6 +246,7 @@ app.get("/api/audit/:id/status", (req: Request, res: Response) => {
     error: session.error,
     startedAt: session.startedAt,
     resultsCount: session.results.length,
+    results: session.status === "completed" ? session.results : undefined,
   });
 });
 

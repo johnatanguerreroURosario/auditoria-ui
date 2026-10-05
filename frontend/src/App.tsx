@@ -51,8 +51,12 @@ export default function App() {
           if (status.status === "completed") {
             clearInterval(pollRef.current!);
             pollRef.current = null;
-            const { results: r } = await fetchAuditResults(id);
-            setResults(r);
+            if (status.results) {
+              setResults(status.results);
+            } else {
+              const { results: r } = await fetchAuditResults(id);
+              setResults(r);
+            }
             setView("results");
           } else if (status.status === "error") {
             clearInterval(pollRef.current!);

@@ -82,6 +82,7 @@ export interface AuditSessionStatus {
   error?: string;
   startedAt: string;
   resultsCount: number;
+  results?: AuditResult[];
 }
 
 export interface RuleDescriptor {
