@@ -274,17 +274,17 @@ function ResultCard({ result }: { result: AuditResult }) {
                     Imagen detectada
                   </div>
                   <div className="flex items-center gap-3 bg-white p-2 rounded-lg border border-neutral-200">
-                    <img 
-                      src={result.metadata.imageUrl} 
-                      alt="Detectada" 
+                    <img
+                      src={result.metadata.imageUrl}
+                      alt="Detectada"
                       className="w-12 h-12 object-cover rounded shadow-sm border border-neutral-100"
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
                     />
                     <div className="flex-1 min-w-0">
-                      <a 
-                        href={result.metadata.imageUrl} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
+                      <a
+                        href={result.metadata.imageUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="text-xs font-medium text-accent-600 hover:text-accent-800 hover:underline truncate block"
                       >
                         {result.metadata.imageUrl}
@@ -303,7 +303,7 @@ function ResultCard({ result }: { result: AuditResult }) {
                     Color analizado
                   </div>
                   <div className="flex items-center gap-2 bg-white px-2 py-1.5 rounded border border-neutral-200">
-                    <div 
+                    <div
                       className="w-5 h-5 rounded-full border border-neutral-200 shadow-sm"
                       style={{ backgroundColor: result.metadata.detectedHex }}
                     />
@@ -357,7 +357,7 @@ function ResultCard({ result }: { result: AuditResult }) {
 
         </div>
       )}
-      
+
       {Boolean(result.metadata?.colorContrast) && (() => {
         const cc = result.metadata!.colorContrast as { fgColor: string, bgColor: string, contrastRatio: number, expectedContrastRatio: number };
         return (
@@ -369,10 +369,10 @@ function ResultCard({ result }: { result: AuditResult }) {
                 color: cc.fgColor,
               }}
             >
-                Lorem ipsum dolor sit amet
-              </div>
-              <div className="text-sm text-neutral-600 flex-1">
-                <p className="mb-2 text-neutral-800 text-xs"><strong>Ejemplo visual:</strong> Muestra de los colores que fallaron el ratio de contraste.</p>
+              Lorem ipsum dolor sit amet
+            </div>
+            <div className="text-sm text-neutral-600 flex-1">
+              <p className="mb-2 text-neutral-800 text-xs"><strong>Ejemplo visual:</strong> Muestra de los colores que fallaron el ratio de contraste.</p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                 <div><strong>Texto:</strong> <span className="font-mono bg-white border border-neutral-200 px-1 rounded">{cc.fgColor}</span></div>
                 <div><strong>Fondo:</strong> <span className="font-mono bg-white border border-neutral-200 px-1 rounded">{cc.bgColor}</span></div>

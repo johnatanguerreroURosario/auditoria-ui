@@ -30,7 +30,7 @@ export class HtmlReporter {
     if (!templatePath) {
       console.warn(
         "[HtmlReporter] Plantilla React no encontrada (frontend/dist-report/report.html). " +
-          "Ejecuta `npm run build:report`. Se usará la plantilla legacy."
+        "Ejecuta `npm run build:report`. Se usará la plantilla legacy."
       );
       return this.generateLegacy(results, config);
     }
@@ -411,8 +411,8 @@ export class HtmlReporter {
       <h2>Cumplimiento por Categoría</h2>
       <div class="category-grid">
         ${categoryStats
-          .map(
-            (c) => `
+        .map(
+          (c) => `
           <div class="cat-item">
             <div class="cat-header">
               <span>${this.escapeHtml(c.category.toUpperCase())}</span>
@@ -423,8 +423,8 @@ export class HtmlReporter {
             </div>
           </div>
         `
-          )
-          .join("")}
+        )
+        .join("")}
       </div>
     </div>
 

@@ -6,8 +6,29 @@ Evalúa sistemáticamente accesibilidad (WCAG 2.2), usabilidad, diseño responsi
 
 ---
 
+## 🚀 Uso rápido en tu computador (para diseñadores)
+
+Para ejecutar la herramienta localmente en tu computador (sin depender de servidores externos ni competir por recursos con otros usuarios):
+
+### 1. Requisito único (solo la primera vez)
+- Instala **Node.js (versión LTS)** desde [nodejs.org](https://nodejs.org/) (instalador estándar: *Siguiente → Siguiente → Finalizar*).
+
+### 2. Descarga el proyecto
+- Clona el repositorio con Git o descarga el proyecto en `.zip` desde el botón **Code → Download ZIP** y descomprímelo en una carpeta.
+
+### 3. Inicia la herramienta con doble clic
+- **En Windows:** haz doble clic en **`Iniciar-Auditoria.bat`**.
+- **En Mac:** haz doble clic en **`Iniciar-Auditoria.command`**.
+  > **Nota en Mac (solo la primera vez):** si macOS bloquea el archivo por seguridad o falta permiso de ejecución, abre Terminal en la carpeta del proyecto y ejecuta `chmod +x Iniciar-Auditoria.command` (o haz clic derecho → *Abrir*).
+
+La primera vez instalará automáticamente las dependencias, descargará Chromium y compilará la interfaz (puede tardar 1–2 minutos). Después abrirá automáticamente **`http://localhost:3001`** en tu navegador.  
+Mientras uses la herramienta, **no cierres la ventana de terminal** que se abrió; ciérrala cuando termines de auditar.
+
+---
+
 ## 📋 Tabla de Contenidos
 
+- [Uso rápido en tu computador (para diseñadores)](#-uso-rápido-en-tu-computador-para-diseñadores)
 - [Características Principales](#características-principales)
 - [Arquitectura del Sistema](#arquitectura-del-sistema)
 - [Estructura del Proyecto](#estructura-del-proyecto)
@@ -42,40 +63,40 @@ Evalúa sistemáticamente accesibilidad (WCAG 2.2), usabilidad, diseño responsi
 
 ```mermaid
 flowchart TD
-    subgraph Frontend [Interfaz de Usuario (React + Vite)]
-        UI[Audit Setup Panel]
-        Prog[Progress Dashboard]
-        ResUI[Results Viewer]
+    subgraph Frontend ["Interfaz de Usuario (React + Vite)"]
+        UI["Audit Setup Panel"]
+        Prog["Progress Dashboard"]
+        ResUI["Results Viewer"]
     end
 
-    subgraph API [Servidor API (Express)]
-        Route[Rutas /api/audit]
-        State[In-Memory Session Store]
+    subgraph API ["Servidor API (Express)"]
+        Route["Rutas /api/audit"]
+        State["In-Memory Session Store"]
     end
 
-    subgraph Core [Motor de Auditoría]
-        Runner[AuditRunner]
-        Registry[RuleRegistry]
-        PW[Playwright Browser]
+    subgraph Core ["Motor de Auditoría"]
+        Runner["AuditRunner"]
+        Registry["RuleRegistry"]
+        PW["Playwright Browser"]
     end
 
-    subgraph Rules [Categorías de Reglas]
-        R1[Accesibilidad]
-        R2[Tipografía]
-        R3[Imágenes]
-        R4[Interacción]
-        R5[Identidad Visual]
-        R6[Responsive]
+    subgraph Rules ["Categorías de Reglas"]
+        R1["Accesibilidad"]
+        R2["Tipografía"]
+        R3["Imágenes"]
+        R4["Interacción"]
+        R5["Identidad Visual"]
+        R6["Responsive"]
     end
 
-    subgraph Config [Configuración Base]
-        YAML[YAML Files\nExclusions / Reglas]
+    subgraph Config ["Configuración Base"]
+        YAML["YAML Files\nExclusions / Reglas"]
     end
 
-    subgraph Outputs [Artefactos de Salida]
-        ReportHTML[HTML Interactivo\nTemplate React]
-        ReportExcel[Libro Excel\nExcelJS]
-        Screenshots[Capturas de Pantalla]
+    subgraph Outputs ["Artefactos de Salida"]
+        ReportHTML["HTML Interactivo\nTemplate React"]
+        ReportExcel["Libro Excel\nExcelJS"]
+        Screenshots["Capturas de Pantalla"]
     end
 
     UI -->|1. Iniciar Auditoría| Route
