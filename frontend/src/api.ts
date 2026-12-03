@@ -45,6 +45,8 @@ export interface StartAuditParams {
   filterCategory?: string;
   /** Exclusiones adicionales desde la UI (se fusionan con exclusions.yaml) */
   exclusions?: Partial<ExclusionsConfig>;
+  /** Colores adicionales permitidos (hex, rgb, rgba) fusionados con visual-identity.yaml */
+  additionalColors?: string[];
 }
 
 export async function startAudit(params: StartAuditParams): Promise<{ sessionId: string }> {

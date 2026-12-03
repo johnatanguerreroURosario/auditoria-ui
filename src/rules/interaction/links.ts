@@ -63,8 +63,14 @@ export class LinkIntegrityRule implements AuditRule {
     let placeholderHrefCount = 0;
 
     for (const link of linksData) {
-      // 1. Enlace con href="#" o javascript:void(0)
-      if (link.href === "#" || link.href === "javascript:void(0)" || link.href === "javascript:;") {
+      if (!link.isVisible) continue;
+      const normalizedHref = (link.href ?? "").trim();
+
+      // 1. Enlace con href="#" o javascript:void(0) / javascript:;
+      if (
+        normalizedHref === "#" ||
+        /^javascript\s*:\s*(void\s*\(\s*0\s*\))?\s*;?$/i.test(normalizedHref)
+      ) {
         placeholderHrefCount++;
         if (placeholderHrefCount <= 5) {
           results.push({

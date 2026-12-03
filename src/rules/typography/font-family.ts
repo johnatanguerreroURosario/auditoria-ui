@@ -34,50 +34,72 @@ export class FontFamilyRule implements AuditRule {
     const exclusionSel = buildExclusionSelector(context.exclusions, this.category);
 
     const evaluation = await page.evaluate((exSel) => {
-      // Elementos mínimos requeridos: body, headings, botones, enlaces, navegación
+      // Elementos de texto y controles visibles en toda la página
       const targetSelectors = [
         "body",
         "h1, h2, h3, h4, h5, h6",
-        "button, [role='button']",
+        "p, span, li, div, label, strong, em, blockquote, td, th, caption, figcaption",
+        "button, [role='button'], input, textarea, select",
         "a[href]",
         "nav, [role='navigation']",
       ];
 
       const allElements = Array.from(document.querySelectorAll(targetSelectors.join(", ")));
-      const elements = exSel ? allElements.filter(el => !el.closest(exSel)) : allElements;
-      
-      const checked: Array<{
-        selector: string;
-        fontFamily: string;
-        tagName: string;
-        textSnippet: string;
-      }> = [];
+      const elements = exSel ? allElements.filter((el) => !el.closest(exSel)) : allElements;
+
+      const iconFontRegex =
+        /font\s*awesome|material\s*icons|material\s*symbols|icomoon|glyphicons|bootstrap-icons|ionicons|dashicons|feather/i;
+
+      const seenFonts = new Map<string, { selector: string; fontFamily: string; tagName: string; textSnippet: string }>();
 
       for (const el of elements) {
-        const text = (el.textContent || "").trim();
-        if (!text && el.tagName !== "BODY") continue;
+        // Ignorar elementos puramente decorativos / iconos (ej. <span aria-hidden="true">)
+        if (el.getAttribute("aria-hidden") === "true") continue;
+
+        const tag = el.tagName.toLowerCase();
+        const isFormControl = tag === "input" || tag === "textarea" || tag === "select";
+        const hasDirectText = Array.from(el.childNodes).some(
+          (n) => n.nodeType === Node.TEXT_NODE && (n.textContent || "").trim().length > 0
+        );
+        const text = isFormControl
+          ? ((el as HTMLInputElement).value || (el as HTMLInputElement).placeholder || "").trim()
+          : (el.textContent || "").trim();
+
+        if (tag !== "body" && !hasDirectText && !(isFormControl && text)) continue;
 
         const style = window.getComputedStyle(el);
-        if (style.display === "none" || style.visibility === "hidden") continue;
+        if (
+          style.display === "none" ||
+          style.visibility === "hidden" ||
+          parseFloat(style.opacity) === 0
+        ) {
+          continue;
+        }
 
-        let selector = el.tagName.toLowerCase();
+        if (tag !== "body") {
+          const rect = el.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+        }
+
+        if (iconFontRegex.test(style.fontFamily)) continue;
+        if (seenFonts.has(style.fontFamily)) continue;
+
+        let selector = tag;
         if (el.id) selector = `#${el.id}`;
         else if (el.className && typeof el.className === "string") {
           const firstClass = el.className.trim().split(/\s+/)[0];
           if (firstClass) selector += `.${firstClass}`;
         }
 
-        checked.push({
+        seenFonts.set(style.fontFamily, {
           selector,
           fontFamily: style.fontFamily,
-          tagName: el.tagName.toLowerCase(),
+          tagName: tag,
           textSnippet: text.substring(0, 30),
         });
-
-        if (checked.length >= 60) break; // Límite para evitar procesar miles de nodos
       }
 
-      return checked;
+      return Array.from(seenFonts.values());
     }, exclusionSel);
 
     const unapprovedFound = new Map<string, { selector: string; font: string; sample: string }>();
@@ -92,8 +114,8 @@ export class FontFamilyRule implements AuditRule {
       const primaryFont = declaredFonts[0] || "";
       const isAllowed = allowedFonts.some(
         (allowed) =>
+          primaryFont === allowed ||
           primaryFont.includes(allowed) ||
-          allowed.includes(primaryFont) ||
           (primaryFont.includes("sans-serif") && allowed.includes("sans-serif")) ||
           (primaryFont.includes("system-ui") && allowed.includes("system-ui"))
       );

@@ -19,6 +19,10 @@ export class AxeAuditRule implements AuditRule {
       let builder = new AxeBuilder({ page });
       
       const configuredRules = config.rules?.accessibility?.axeRules;
+      if (Array.isArray(configuredRules) && configuredRules.length === 0) {
+        return results;
+      }
+
       if (configuredRules && configuredRules.length > 0) {
         // Asegurarnos de que las reglas solicitadas son válidas en la versión actual de axe-core
         const validRulesSet = new Set(axeCore.getRules().map(r => r.ruleId));

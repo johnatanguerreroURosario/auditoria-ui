@@ -53,7 +53,7 @@ export class ImageFormatRule implements AuditRule {
       } else {
         const net = interceptedImages.get(img.src);
         if (net?.contentType) {
-          const ctMatch = net.contentType.match(/image\/(png|jpe?g|webp|avif|svg\+xml|gif)/i);
+          const ctMatch = net.contentType.match(/image\/(png|jpe?g|webp|avif|svg\+xml|gif|bmp|tiff)/i);
           if (ctMatch) {
             format = ctMatch[1].replace("svg+xml", "svg").replace("jpeg", "jpg");
           }

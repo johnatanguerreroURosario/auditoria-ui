@@ -104,12 +104,21 @@ export function loadConfiguration(options: LoadConfigOptions = {}): AppConfig {
 
   const visualIdentity: VisualIdentityConfig = viData.visualIdentity || {
     colors: {
-      primary: ["#00205B", "#C8102E"],
-      secondary: ["#F2F4F7"],
-      text: ["#1A1A1A", "#333333", "#000000", "#FFFFFF"],
+      primary: ["#400109", "#77001A", "#D1001E"],
+      secondary: ["#91C7E2", "#D6A75B", "#FFF9EB"],
+      text: ["#000000", "#FFFFFF"],
     },
     fonts: {
-      allowed: ["Roboto", "Arial", "Montserrat", "sans-serif", "system-ui"],
+      allowed: [
+        "Carlito",
+        "Montserrat",
+        "Nunito",
+        "Roboto",
+        "Greed Condensed",
+        "Faculty Glyphic",
+        "Faculty Glyphic UR",
+        "Studio Feixen Sans",
+      ],
     },
     borderRadius: {
       allowed: [0, 4, 8, 12, 16, 9999],

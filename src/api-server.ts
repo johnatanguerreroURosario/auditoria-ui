@@ -70,11 +70,25 @@ app.get("/api/rules", (_req: Request, res: Response) => {
   );
 });
 
-// ─── GET /api/axe-rules – catalog of all axe-core rules ───────────────────
+const ENABLED_AXE_RULES = [
+  "image-alt",
+  "color-contrast",
+  "heading-order",
+  "page-has-heading-one",
+  "empty-heading",
+  "tabindex",
+  "region",
+  "button-name",
+  "link-name",
+] as const;
+
+const ENABLED_AXE_RULES_SET = new Set<string>(ENABLED_AXE_RULES);
+
+// ─── GET /api/axe-rules – catalog of enabled axe-core rules ───────────────
 app.get("/api/axe-rules", async (_req: Request, res: Response) => {
   try {
     const axe = await import("axe-core");
-    const rules = axe.default.getRules();
+    const rules = axe.default.getRules().filter((r) => ENABLED_AXE_RULES_SET.has(r.ruleId));
     res.json(
       rules.map((r) => ({
         id: r.ruleId,
@@ -107,6 +121,8 @@ interface StartAuditBody {
   filterCategory?: string;
   /** Selectores adicionales a omitir (se fusionan con los de exclusions.yaml) */
   exclusions?: Partial<ExclusionsConfig>;
+  /** Colores adicionales válidos (hex, rgb o rgba) que se fusionan con visual-identity.yaml */
+  additionalColors?: string[];
 }
 
 app.post("/api/audit", async (req: Request, res: Response) => {
@@ -128,34 +144,25 @@ app.post("/api/audit", async (req: Request, res: Response) => {
 
   const rulesConfig: RulesToggleConfig = body.rules ?? {
     accessibility: {
-      axeRules: [
-        "image-alt",
-        "color-contrast",
-        "heading-order",
-        "page-has-heading-one",
-        "empty-heading",
-        "tabindex",
-        "accesskeys",
-        "bypass",
-        "region",
-        "button-name",
-        "link-name",
-      ],
+      axeRules: [...ENABLED_AXE_RULES],
     },
     typography: { fontFamily: true, fontSize: true },
     responsive: { horizontalOverflow: true },
     images: { maxSize: true, format: true },
-    interaction: { menus: true, links: true, buttons: true },
+    interaction: { menus: true, links: true },
     visualIdentity: { colors: true },
   };
 
-  // Cargar exclusiones base desde exclusions.yaml y fusionar con las de la UI
+  // Cargar exclusiones base desde exclusions.yaml; si la UI envía `exclusions.global` explícitamente,
+  // respetamos la lista elegida por el usuario (que ya parte de exclusions.yaml y permite quitar ítems).
   const baseConfig = loadConfiguration({ configDir: path.resolve(process.cwd(), "config") });
   const fileExclusions = baseConfig.exclusions;
   const uiExclusions = body.exclusions ?? {};
 
   const mergedExclusions: ExclusionsConfig = {
-    global: [...(fileExclusions.global ?? []), ...(uiExclusions.global ?? [])],
+    global: Array.isArray(uiExclusions.global)
+      ? uiExclusions.global
+      : (fileExclusions.global ?? []),
     ...Object.fromEntries(
       Array.from(
         new Set([
@@ -172,6 +179,39 @@ app.post("/api/audit", async (req: Request, res: Response) => {
     ),
   };
 
+  const baseVisualIdentity = baseConfig.visualIdentity ?? {
+    colors: {
+      primary: ["#400109", "#77001A", "#D1001E"],
+      secondary: ["#91C7E2", "#D6A75B", "#FFF9EB"],
+      text: ["#000000", "#FFFFFF"],
+    },
+    fonts: {
+      allowed: [
+        "Carlito",
+        "Montserrat",
+        "Nunito",
+        "Roboto",
+        "Greed Condensed",
+        "Faculty Glyphic",
+        "Faculty Glyphic UR",
+        "Studio Feixen Sans",
+      ],
+    },
+    borderRadius: { allowed: [0, 4, 8, 12, 16, 9999] },
+  };
+
+  const additionalColors = Array.isArray(body.additionalColors)
+    ? body.additionalColors.map((c) => c.trim()).filter(Boolean)
+    : [];
+
+  const mergedVisualIdentity = {
+    ...baseVisualIdentity,
+    colors: {
+      ...baseVisualIdentity.colors,
+      ...(additionalColors.length > 0 ? { custom: additionalColors } : {}),
+    },
+  };
+
   const config: AppConfig = {
     project: { name: body.projectName ?? "Auditoría desde UI" },
     urls: body.urls.map((u) => ({ url: u.url, name: u.name ?? u.url, type: u.type ?? "general" })),
@@ -185,15 +225,7 @@ app.post("/api/audit", async (req: Request, res: Response) => {
       allowedFormats: ["webp", "avif", "jpeg", "jpg", "png", "svg"],
     },
     headings: baseConfig.headings ?? { allowMultipleH1: false },
-    visualIdentity: baseConfig.visualIdentity ?? {
-      colors: {
-        primary: ["#00205B", "#C8102E"],
-        secondary: ["#F2F4F7"],
-        text: ["#1A1A1A", "#333333", "#000000", "#FFFFFF"],
-      },
-      fonts: { allowed: ["Roboto", "Arial", "Montserrat", "sans-serif", "system-ui"] },
-      borderRadius: { allowed: [0, 4, 8, 12, 16, 9999] },
-    },
+    visualIdentity: mergedVisualIdentity,
     exclusions: mergedExclusions,
   };
 

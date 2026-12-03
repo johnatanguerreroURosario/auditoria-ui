@@ -129,6 +129,23 @@ export class MenuInteractionRule implements AuditRule {
 
               // Revertir (cerrar el menú)
               await btn.click({ timeout: 1500 });
+            } else {
+              results.push({
+                ruleId: `${this.id}.toggle-no-state-change`,
+                category: this.category,
+                name: "El botón de menú no actualizó su estado 'aria-expanded'",
+                status: "warning",
+                severity: "medium",
+                message: `Al hacer clic en el botón de menú (${selector}), el atributo aria-expanded permaneció en "${initialExpanded}".`,
+                url: target.url,
+                viewport: viewport.name,
+                selector,
+                expected: "Cambio dinámico de aria-expanded al activar el menú",
+                actual: `aria-expanded="${newExpanded}" (sin cambios)`,
+                wcag: "WCAG 2.2 - 4.1.2 Name, Role, Value",
+                recommendation: "Actualizar dinámicamente el atributo aria-expanded entre 'false' y 'true' cuando el usuario abre o cierra el menú.",
+                timestamp: new Date().toISOString(),
+              });
             }
           }
         } catch {

@@ -3,13 +3,14 @@
 visualIdentity:
   colors:
     primary:
-      - "#DA0921"
+      - "#400109" # Pantone 209 C
+      - "#77001A" # Pantone 207 C
+      - "#D1001E" # Pantone 3546 C
     secondary:
-      - "#F2F4F7"
-      - "#E5E7EB"
+      - "#91C7E2" # Pantone 291 C
+      - "#D6A75B" # Pantone 7508 C
+      - "#FFF9EB" # Pantone 7401 C al 20%
     text:
-      - "#1A1A1A"
-      - "#333333"
       - "#000000"
       - "#FFFFFF"
 
@@ -19,6 +20,10 @@ visualIdentity:
       - "Montserrat"
       - "Nunito"
       - "Roboto"
+      - "Greed Condensed"
+      - "Faculty Glyphic"
+      - "Faculty Glyphic UR"
+      - "Studio Feixen Sans"
   borderRadius:
     allowed:
       - 0

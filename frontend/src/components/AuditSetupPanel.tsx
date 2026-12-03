@@ -15,6 +15,7 @@ import {
   ChevronUp,
   X,
   RotateCcw,
+  Palette,
 } from "lucide-react";
 import type { RuleDescriptor, RulesToggleConfig, UrlTarget, ViewportConfig } from "../types";
 import type { StartAuditParams } from "../api";
@@ -44,7 +45,7 @@ const RULE_CATEGORY_MAP: Record<string, Record<string, boolean>> = {
   typography: { fontFamily: true, fontSize: true },
   responsive: { horizontalOverflow: true },
   images: { maxSize: true, format: true },
-  interaction: { menus: true, links: true, buttons: true },
+  interaction: { menus: true, links: true },
   visualIdentity: { colors: true },
 };
 
@@ -56,17 +57,76 @@ const RULE_ID_TO_CONFIG_KEY: Record<string, string> = {
   "images.format": "format",
   "interaction.menus": "menus",
   "interaction.links": "links",
-  "interaction.buttons": "buttons",
   "visualIdentity.colors": "colors",
 };
+
+const DEFAULT_AXE_RULES: Record<string, boolean> = {
+  "image-alt": true,
+  "color-contrast": true,
+  "heading-order": true,
+  "page-has-heading-one": true,
+  "empty-heading": true,
+  "tabindex": true,
+  "region": true,
+  "button-name": true,
+  "link-name": true,
+};
+
+const DEFAULT_EXCLUSIONS: string[] = [
+  ".header__top",
+  ".header__sticky",
+  ".header__mobile",
+  ".footer__top",
+  ".footer__center",
+  ".footer__bottom",
+  ".eu-cookie-compliance-banner",
+  ".widgetArea",
+  "#block-chatbottrobbit",
+  ".asw-container",
+];
+
+function parseValidColor(colorStr: string): string | null {
+  const trimmed = colorStr.trim();
+  if (!trimmed) return null;
+
+  const hex3 = trimmed.match(/^#([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$/);
+  if (hex3) {
+    return `#${hex3[1]}${hex3[1]}${hex3[2]}${hex3[2]}${hex3[3]}${hex3[3]}`.toUpperCase();
+  }
+
+  const hex6or8 = trimmed.match(/^#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?$/);
+  if (hex6or8) {
+    return `#${hex6or8[1]}`.toUpperCase();
+  }
+
+  const rgbMatch = trimmed.match(
+    /^rgba?\(\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})(?:\s*[,/]\s*(?:0?\.\d+|1(?:\.0+)?|0|\d{1,3}%))?\s*\)$/i
+  );
+  if (rgbMatch) {
+    const rNum = parseInt(rgbMatch[1], 10);
+    const gNum = parseInt(rgbMatch[2], 10);
+    const bNum = parseInt(rgbMatch[3], 10);
+    if (rNum > 255 || gNum > 255 || bNum > 255) return null;
+    const r = rNum.toString(16).padStart(2, "0");
+    const g = gNum.toString(16).padStart(2, "0");
+    const b = bNum.toString(16).padStart(2, "0");
+    return `#${r}${g}${b}`.toUpperCase();
+  }
+
+  return null;
+}
 
 function buildRulesConfig(
   categories: Record<string, Record<string, boolean>>,
   axeRules: Record<string, boolean>
 ): RulesToggleConfig {
-  const config = categories as unknown as RulesToggleConfig;
-  config.accessibility = { axeRules: Object.keys(axeRules).filter((k) => axeRules[k]) };
-  return config;
+  const clonedCategories = Object.fromEntries(
+    Object.entries(categories).map(([cat, rules]) => [cat, { ...rules }])
+  );
+  return {
+    ...(clonedCategories as unknown as RulesToggleConfig),
+    accessibility: { axeRules: Object.keys(axeRules).filter((k) => axeRules[k]) },
+  };
 }
 
 export function AuditSetupPanel({
@@ -87,43 +147,43 @@ export function AuditSetupPanel({
   });
   const [selectedRules, setSelectedRules] = useState<Record<string, Record<string, boolean>>>(() => {
     const saved = localStorage.getItem("audit_selectedRules");
-    return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(RULE_CATEGORY_MAP));
+    if (!saved) return JSON.parse(JSON.stringify(RULE_CATEGORY_MAP));
+    const parsed = JSON.parse(saved) as Record<string, Record<string, boolean>>;
+    return Object.fromEntries(
+      Object.entries(RULE_CATEGORY_MAP).map(([cat, defaultRules]) => [
+        cat,
+        Object.fromEntries(
+          Object.keys(defaultRules).map((key) => [
+            key,
+            parsed[cat] && key in parsed[cat] ? !!parsed[cat][key] : defaultRules[key],
+          ])
+        ),
+      ])
+    );
   });
 
   const [axeSearchQuery, setAxeSearchQuery] = useState("");
   const [selectedAxeRules, setSelectedAxeRules] = useState<Record<string, boolean>>(() => {
     const saved = localStorage.getItem("audit_axeRules");
-    return saved ? JSON.parse(saved) : {
-      "image-alt": true,
-      "color-contrast": true,
-      "heading-order": true,
-      "page-has-heading-one": true,
-      "empty-heading": true,
-      "tabindex": true,
-      "accesskeys": true,
-      "bypass": true,
-      "region": true,
-      "button-name": true,
-      "link-name": true,
-    };
+    if (!saved) return { ...DEFAULT_AXE_RULES };
+    const parsed = JSON.parse(saved) as Record<string, boolean>;
+    return Object.fromEntries(
+      Object.keys(DEFAULT_AXE_RULES).map((key) => [
+        key,
+        key in parsed ? !!parsed[key] : DEFAULT_AXE_RULES[key],
+      ])
+    );
   });
 
   const [submitting, setSubmitting] = useState(false);
 
   // ── Exclusiones ──────────────────────────────────────────────────────────
+  /** Exclusiones por defecto cargadas desde el backend (exclusions.yaml) */
+  const [backendExclusions, setBackendExclusions] = useState<string[]>(DEFAULT_EXCLUSIONS);
   /** Selectores globales ingresados en la UI (uno por línea / por chip) */
   const [exclusionLines, setExclusionLines] = useState<string[]>(() => {
     const saved = localStorage.getItem("audit_exclusions");
-    return saved ? JSON.parse(saved) : [
-      ".header__top",
-      ".header__sticky",
-      ".footer__top",
-      ".footer__center",
-      ".footer__bottom",
-      ".header__mobile",
-      ".asw-menu",
-      "#block-chatbottrobbit"
-    ];
+    return saved ? JSON.parse(saved) : [...DEFAULT_EXCLUSIONS];
   });
 
   // Sincronizar exclusiones desde el backend (archivo exclusions.yaml) al cargar
@@ -132,6 +192,7 @@ export function AuditSetupPanel({
       .then((res) => res.json())
       .then((data) => {
         if (data && Array.isArray(data.global)) {
+          setBackendExclusions(data.global);
           setExclusionLines((prev) => {
             const current = new Set(prev);
             let changed = false;
@@ -149,6 +210,43 @@ export function AuditSetupPanel({
       .catch((err) => console.error("Error al cargar exclusiones del backend:", err));
   }, []);
 
+  // ── Colores adicionales permitidos ───────────────────────────────────────
+  const [additionalColors, setAdditionalColors] = useState<string[]>(() => {
+    const saved = localStorage.getItem("audit_additionalColors");
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [colorInput, setColorInput] = useState("");
+  const [colorError, setColorError] = useState<string | null>(null);
+  const [colorsOpen, setColorsOpen] = useState(false);
+
+  const addColor = () => {
+    const trimmed = colorInput.trim();
+    if (!trimmed) return;
+    const normalized = parseValidColor(trimmed);
+    if (!normalized) {
+      setColorError("Formato inválido. Usa HEX (#1A73E8), RGB (rgb(26, 115, 232)) o RGBA (rgba(26, 115, 232, 0.8)).");
+      return;
+    }
+    const alreadyExists = additionalColors.some((c) => parseValidColor(c) === normalized);
+    if (alreadyExists) {
+      setColorError(`El color ${normalized} ya está en la lista.`);
+      return;
+    }
+    setAdditionalColors((prev) => [...prev, trimmed]);
+    setColorInput("");
+    setColorError(null);
+  };
+
+  const removeColor = (i: number) =>
+    setAdditionalColors((prev) => prev.filter((_, idx) => idx !== i));
+
+  const handleColorKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addColor();
+    }
+  };
+
   // Persistir en localStorage cada que algo cambie
   useEffect(() => {
     localStorage.setItem("audit_projectName", projectName);
@@ -157,7 +255,8 @@ export function AuditSetupPanel({
     localStorage.setItem("audit_selectedRules", JSON.stringify(selectedRules));
     localStorage.setItem("audit_axeRules", JSON.stringify(selectedAxeRules));
     localStorage.setItem("audit_exclusions", JSON.stringify(exclusionLines));
-  }, [projectName, urls, selectedViewports, selectedRules, selectedAxeRules, exclusionLines]);
+    localStorage.setItem("audit_additionalColors", JSON.stringify(additionalColors));
+  }, [projectName, urls, selectedViewports, selectedRules, selectedAxeRules, exclusionLines, additionalColors]);
   const [exclusionInput, setExclusionInput] = useState("");
   const [exclusionsOpen, setExclusionsOpen] = useState(false);
 
@@ -253,26 +352,12 @@ export function AuditSetupPanel({
     setUrls([{ url: "", name: "", type: "general" }]);
     setSelectedViewports({ desktop: true, tablet: false, mobile: true });
     setSelectedRules(JSON.parse(JSON.stringify(RULE_CATEGORY_MAP)));
-    setSelectedAxeRules({
-      "image-alt": true,
-      "color-contrast": true,
-      "heading-order": true,
-      "page-has-heading-one": true,
-      "empty-heading": true,
-      "tabindex": true,
-      "accesskeys": true,
-      "bypass": true,
-      "region": true,
-      "button-name": true,
-      "link-name": true,
-    });
-    setExclusionLines([
-      ".header__top",
-      ".header__sticky",
-      ".footer__top",
-      ".footer__center",
-      ".footer__bottom",
-    ]);
+    setSelectedAxeRules({ ...DEFAULT_AXE_RULES });
+    setExclusionLines([...backendExclusions]);
+    setExclusionInput("");
+    setAdditionalColors([]);
+    setColorInput("");
+    setColorError(null);
   };
 
   const handleSubmit = useCallback(
@@ -289,12 +374,13 @@ export function AuditSetupPanel({
           exclusions: {
             global: exclusionLines.filter((s) => s.trim()),
           },
+          additionalColors: additionalColors.filter((c) => c.trim()),
         });
       } finally {
         setSubmitting(false);
       }
     },
-    [canStart, submitting, onStart, projectName, validUrls, activeViewports, selectedRules, exclusionLines]
+    [canStart, submitting, onStart, projectName, validUrls, activeViewports, selectedRules, selectedAxeRules, exclusionLines, additionalColors]
   );
 
   return (
@@ -576,7 +662,7 @@ export function AuditSetupPanel({
 
               <div className="bg-white divide-y divide-neutral-50 max-h-80 overflow-y-auto">
                 {availableRules
-                  .filter((r) => r.category === "accessibility.axe")
+                  .filter((r) => r.category === "accessibility.axe" && r.id in DEFAULT_AXE_RULES)
                   .filter((r) =>
                     r.name.toLowerCase().includes(axeSearchQuery.toLowerCase()) ||
                     r.id.toLowerCase().includes(axeSearchQuery.toLowerCase()) ||
@@ -709,6 +795,119 @@ export function AuditSetupPanel({
             <p className="text-xs text-neutral-400 mt-2">
               Pulsa <kbd className="px-1.5 py-0.5 bg-neutral-100 rounded border border-neutral-200 font-sans">Enter</kbd> para agregar rápidamente.
               Estos selectores se fusionarán con los definidos en <code className="font-mono">config/exclusions.yaml</code>.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Colores adicionales permitidos (paleta personalizada) */}
+      <div className="card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setColorsOpen((v) => !v)}
+          className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-neutral-50 transition-colors"
+          id="additional-colors-toggle-btn"
+          aria-expanded={colorsOpen}
+        >
+          <div className="flex items-center gap-2">
+            <Palette className="w-4 h-4 text-accent-500" />
+            <div>
+              <span className="text-sm font-semibold text-neutral-800">
+                Colores adicionales permitidos
+              </span>
+              <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-500 font-medium">
+                {additionalColors.length > 0 ? `${additionalColors.length} activos` : "opcional"}
+              </span>
+            </div>
+          </div>
+          {colorsOpen
+            ? <ChevronUp className="w-4 h-4 text-neutral-400" />
+            : <ChevronDown className="w-4 h-4 text-neutral-400" />
+          }
+        </button>
+
+        {colorsOpen && (
+          <div className="px-5 pb-5 border-t border-neutral-100 pt-4 animate-fade-in">
+            <p className="text-xs text-neutral-500 mb-3 leading-relaxed">
+              Agrega colores extra que se aceptarán como válidos además de la paleta institucional.
+              Admite formato HEX (<code className="font-mono bg-neutral-100 px-1 rounded">#1A73E8</code>),
+              RGB (<code className="font-mono bg-neutral-100 px-1 rounded">rgb(26, 115, 232)</code>) o
+              RGBA (<code className="font-mono bg-neutral-100 px-1 rounded">rgba(26, 115, 232, 0.8)</code>).
+            </p>
+
+            {/* Chips de colores adicionales */}
+            {additionalColors.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-3">
+                {additionalColors.map((color, i) => {
+                  const previewHex = parseValidColor(color) ?? color;
+                  return (
+                    <span
+                      key={`${color}-${i}`}
+                      className="flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-700 border border-neutral-200"
+                    >
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-neutral-300 flex-shrink-0"
+                        style={{ backgroundColor: previewHex }}
+                        aria-hidden="true"
+                      />
+                      {color}
+                      <button
+                        type="button"
+                        onClick={() => removeColor(i)}
+                        className="text-neutral-400 hover:text-danger-500 transition-colors"
+                        aria-label={`Eliminar color ${color}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Input para agregar color */}
+            <div className="flex gap-2 items-center">
+              <div className="relative flex-1 flex items-center">
+                <span
+                  className="absolute left-2.5 w-4 h-4 rounded-full border border-neutral-300 flex-shrink-0 transition-colors"
+                  style={{ backgroundColor: parseValidColor(colorInput) ?? "transparent" }}
+                  aria-hidden="true"
+                />
+                <input
+                  id="additional-color-input"
+                  type="text"
+                  placeholder="#1A73E8, rgb(26, 115, 232), rgba(26, 115, 232, 0.8)…"
+                  value={colorInput}
+                  onChange={(e) => {
+                    setColorInput(e.target.value);
+                    if (colorError) setColorError(null);
+                  }}
+                  onKeyDown={handleColorKeyDown}
+                  className="w-full pl-8 pr-3 py-2 text-sm font-mono border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent transition-all placeholder-neutral-300"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={addColor}
+                disabled={!colorInput.trim()}
+                className={cn(
+                  "flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                  colorInput.trim()
+                    ? "bg-accent-50 text-accent-700 hover:bg-accent-100 border border-accent-200"
+                    : "bg-neutral-100 text-neutral-400 border border-neutral-200 cursor-not-allowed"
+                )}
+                id="add-color-btn"
+              >
+                <Plus className="w-4 h-4" />
+                Agregar
+              </button>
+            </div>
+            {colorError && (
+              <p className="text-xs text-danger-600 mt-1.5">{colorError}</p>
+            )}
+            <p className="text-xs text-neutral-400 mt-2">
+              Pulsa <kbd className="px-1.5 py-0.5 bg-neutral-100 rounded border border-neutral-200 font-sans">Enter</kbd> para agregar rápidamente.
+              Estos colores se fusionarán con la paleta definida en <code className="font-mono">config/visual-identity.yaml</code>.
             </p>
           </div>
         )}

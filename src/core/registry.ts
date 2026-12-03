@@ -29,9 +29,18 @@ export class RuleRegistry {
       }
 
       // Verificar si está habilitada en config.rules
-      const categoryToggles = config.rules[rule.category] as Record<string, boolean | undefined> | undefined;
+      const categoryToggles = config.rules[rule.category] as Record<string, boolean | string[] | undefined> | undefined;
       if (!categoryToggles) {
         return true; // Si la categoría no está en rules.yaml, se activa por defecto
+      }
+
+      // Caso especial: si accessibility.axeRules viene explícitamente vacío ([]), desactivar axe
+      if (
+        rule.id === "accessibility.axe" &&
+        Array.isArray(categoryToggles.axeRules) &&
+        categoryToggles.axeRules.length === 0
+      ) {
+        return false;
       }
 
       // Mapeo id de regla a toggle (ej. "accessibility.alt-text" -> "altText" o "alt-text")

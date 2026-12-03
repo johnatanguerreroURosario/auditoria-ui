@@ -18,16 +18,31 @@ export function sanitizeFilename(input: string): string {
 export function parseHexColor(colorStr: string): string | null {
   if (!colorStr) return null;
   const trimmed = colorStr.trim();
-  if (/^#([0-9a-fA-F]{3}){1,2}$/.test(trimmed)) {
-    return trimmed.toUpperCase();
+
+  // #RGB -> #RRGGBB
+  const hex3 = trimmed.match(/^#([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$/);
+  if (hex3) {
+    return `#${hex3[1]}${hex3[1]}${hex3[2]}${hex3[2]}${hex3[3]}${hex3[3]}`.toUpperCase();
   }
 
-  // Handle rgb / rgba
-  const rgbMatch = trimmed.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+  // #RRGGBB or #RRGGBBAA -> #RRGGBB
+  const hex6or8 = trimmed.match(/^#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?$/);
+  if (hex6or8) {
+    return `#${hex6or8[1]}`.toUpperCase();
+  }
+
+  // Handle rgb(r, g, b), rgba(r, g, b, a), and space-separated rgb(r g b / a)
+  const rgbMatch = trimmed.match(
+    /^rgba?\(\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})(?:\s*[,/]\s*(?:0?\.\d+|1(?:\.0+)?|0|\d{1,3}%))?\s*\)$/i
+  );
   if (rgbMatch) {
-    const r = parseInt(rgbMatch[1], 10).toString(16).padStart(2, "0");
-    const g = parseInt(rgbMatch[2], 10).toString(16).padStart(2, "0");
-    const b = parseInt(rgbMatch[3], 10).toString(16).padStart(2, "0");
+    const rNum = parseInt(rgbMatch[1], 10);
+    const gNum = parseInt(rgbMatch[2], 10);
+    const bNum = parseInt(rgbMatch[3], 10);
+    if (rNum > 255 || gNum > 255 || bNum > 255) return null;
+    const r = rNum.toString(16).padStart(2, "0");
+    const g = gNum.toString(16).padStart(2, "0");
+    const b = bNum.toString(16).padStart(2, "0");
     return `#${r}${g}${b}`.toUpperCase();
   }
 

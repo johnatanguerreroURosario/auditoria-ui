@@ -28,7 +28,7 @@ export class FontSizeRule implements AuditRule {
 
     const evaluation = (await page.evaluate(`
       (() => {
-        const exSel = ${exclusionSel ? `"${exclusionSel}"` : "null"};
+        const exSel = ${JSON.stringify(exclusionSel)};
         const thresholds = {
           heading: ${minHeading},
           button: ${minButton},
@@ -112,8 +112,8 @@ export class FontSizeRule implements AuditRule {
         }
 
         // 4. Validar texto general
-        const allParagraphs = Array.from(document.querySelectorAll('main p, article p, section p, p')).slice(0, 30);
-        const paragraphs = exSel ? allParagraphs.filter(el => !el.closest(exSel)) : allParagraphs;
+        const allParagraphs = Array.from(document.querySelectorAll('main p, article p, section p, p'));
+        const paragraphs = (exSel ? allParagraphs.filter(el => !el.closest(exSel)) : allParagraphs).slice(0, 30);
         for (const p of paragraphs) {
           const text = (p.textContent || '').trim();
           if (text.length < 15) continue;
